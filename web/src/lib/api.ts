@@ -17,6 +17,13 @@ export async function getJSON<T>(path: string, signal?: AbortSignal): Promise<T>
   return (await r.json()) as T;
 }
 
+export async function postJSON<T>(path: string): Promise<T> {
+  if (mock) return (await (await mock).mockPost(path)) as T;
+  const r = await fetch(path, { method: 'POST', headers: { accept: 'application/json' } });
+  if (!r.ok) throw new HttpError(r.status, `${r.status} ${r.statusText || 'request failed'}`);
+  return (await r.json()) as T;
+}
+
 /** Minimal EventSource abstraction so the mock can stand in for SSE. */
 export interface StreamLike {
   on(type: string, fn: (data: string) => void): void;

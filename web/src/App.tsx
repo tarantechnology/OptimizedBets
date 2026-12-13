@@ -2,6 +2,7 @@ import { Match, Switch, createMemo, lazy } from 'solid-js';
 import { route } from './lib/router';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
+import { Toasts } from './components/Toasts';
 import EvPage from './pages/EvPage';
 import { defaultSport } from './state/meta';
 
@@ -26,6 +27,7 @@ export default function App() {
           </Switch>
         </main>
       </div>
+      <Toasts />
     </div>
   );
 }

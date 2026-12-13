@@ -18,6 +18,26 @@ export interface Health {
   credits_today?: number | null;
   projected_monthly?: number | null;
   cost_per_call?: number | null;
+  /** budget mode (CONTRACT "Budget mode") */
+  mode?: 'manual' | 'auto';
+  daily_budget?: number | null;
+  monthly_budget?: number | null;
+  credits_month?: number | null;
+  last_scan?: string | null;
+}
+
+export interface RefreshResult {
+  ok: boolean;
+  credits_spent: number;
+  credits_today: number;
+  daily_budget: number | null;
+  skipped_reason: string | null;
+}
+
+export interface RefreshEstimate {
+  main_credits: number;
+  props_credits: number;
+  events_in_window: number;
 }
 
 export interface Sport {
@@ -128,6 +148,8 @@ export interface EvParams {
 
 export interface EvEnvelope {
   generated_at: string;
+  /** seconds since the upstream scan the data came from (manual mode) */
+  scan_age_secs?: number | null;
   count: number;
   params: EvParams;
   opportunities: EvOpportunity[];

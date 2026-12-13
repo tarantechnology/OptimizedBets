@@ -352,7 +352,7 @@ function BookCell(p: { o: Row; book: string; market: Market }) {
             </Show>
             <span class="px">{fmtOdds(c().american, oddsFormat(), c().decimal)}</span>
             <Show when={posEv()}>
-              <span class="cev">+{ev()!.toFixed(1)}% EV</span>
+              <span class="cev">+{ev()!.toFixed(ev()! < 1 ? 2 : 1)}% EV</span>
             </Show>
           </>
         )}

@@ -6,8 +6,10 @@ import { oddsFormat, setOddsFormat } from '../state/settings';
 import { IS_MOCK } from '../lib/api';
 import { fmtAgo } from '../lib/format';
 import { Seg } from './Seg';
+import { ScanControl } from './ScanControl';
 
 const STATUS_LABEL = { idle: 'Idle', connecting: 'Connecting', live: 'Live', polling: 'Polling', error: 'Offline' } as const;
+const manual = () => health()?.mode === 'manual';
 
 function Logo() {
   return (
@@ -45,6 +47,9 @@ export function TopBar() {
         {link('odds', 'Odds Screen')}
         {link('arbs', 'Arbitrage')}
       </nav>
+      <Show when={manual()}>
+        <ScanControl />
+      </Show>
       <div class="tb-right">
         <Seg
           label="Odds format"
@@ -55,7 +60,7 @@ export function TopBar() {
             { value: 'decimal', label: 'Decimal' },
           ]}
         />
-        <Show when={health()?.credits_last_hour != null || health()?.credits_today != null || health()?.projected_monthly != null}>
+        <Show when={!manual() && (health()?.credits_last_hour != null || health()?.credits_today != null || health()?.projected_monthly != null)}>
           <span class="quota" id="credit-meter" title={`Upstream API credits. Cost per call: ${health()?.cost_per_call ?? '?'}`}>
             Credits: <b>{health()?.credits_last_hour ?? '—'}</b>/hr · <b>{health()?.credits_today ?? '—'}</b> today · ~<b>{health()?.projected_monthly?.toLocaleString() ?? '—'}</b>/mo
           </span>
@@ -68,10 +73,10 @@ export function TopBar() {
         <Show when={IS_MOCK || health()?.provider === 'mock'}>
           <span class="tag-mock" title="Serving mock data">MOCK</span>
         </Show>
-        <span class="conn" title={`Connection: ${STATUS_LABEL[connStatus()]}`}>
-          <span class={`dot dot-${connStatus()}`} />
-          <span class="conn-label">{STATUS_LABEL[connStatus()]}</span>
-          <Show when={age() !== null}>
+        <span class="conn" title={manual() ? 'Manual mode: odds change only when you scan' : `Connection: ${STATUS_LABEL[connStatus()]}`}>
+          <span class={`dot dot-${manual() && connStatus() === 'live' ? 'snapshot' : connStatus()}`} />
+          <span class="conn-label">{manual() && connStatus() === 'live' ? 'Snapshot' : STATUS_LABEL[connStatus()]}</span>
+          <Show when={age() !== null && !manual()}>
             <span class="conn-age">· updated {fmtAgo(age()!)}</span>
           </Show>
         </span>

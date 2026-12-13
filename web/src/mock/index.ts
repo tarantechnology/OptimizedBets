@@ -2,7 +2,9 @@
 // fixtures and simulates the SSE stream by random-walking prices.
 // URL flags for testing: ?mocksse=fail (SSE errors → polling fallback),
 // ?mockapi=fail (every request fails → error states), ?mockslow=1 (2s latency),
-// ?mocktargets=draftkings,fanduel (simulates a configured EV_TARGET_BOOKS allowlist).
+// ?mocktargets=draftkings,fanduel (simulates a configured EV_TARGET_BOOKS allowlist),
+// ?mockmode=auto (auto-polling; default is manual "budget mode": prices only change
+// when POST /api/refresh is called, like the free plan).
 import fx from './fixtures/screens.json';
 import sportsFx from './fixtures/sports.json';
 import booksFx from './fixtures/books.json';
@@ -12,7 +14,10 @@ import type { StreamLike } from '../lib/api';
 import { deriveArbs, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive';
 
 const flag = (k: string) => new URLSearchParams(location.search).get(k);
-const shift = Math.round((Date.now() - Date.parse(fx.generated_at)) / 60e3) * 60e3;
+const MANUAL = flag('mockmode') !== 'auto';
+// In manual mode the snapshot on disk is pretend 14 minutes old.
+let lastScanMs = Date.now() - (MANUAL ? 14 * 60e3 : 0);
+const shift = Math.round((lastScanMs - Date.parse(fx.generated_at)) / 60e3) * 60e3;
 const shiftIso = (s: string) => new Date(Date.parse(s) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -23,7 +28,7 @@ const bases = new Map<string, Base>();
 
 for (const raw of (fx as unknown as { screens: OddsScreen[] }).screens) {
   const s = structuredClone(raw);
-  s.updated_at = nowIso();
+  s.updated_at = new Date(lastScanMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
   for (const ev of s.events) {
     ev.commence_time = shiftIso(ev.commence_time);
     for (const o of ev.outcomes) for (const c of Object.values(o.cells)) c.last_update = shiftIso(c.last_update);
@@ -47,7 +52,11 @@ type Listener = () => void;
 const oddsListeners = new Map<string, Set<Listener>>();
 const evListeners = new Set<Listener>();
 let requestsRemaining = (healthFx as Health).requests_remaining ?? 0;
-let lastPoll = nowIso();
+let lastPoll = new Date(lastScanMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const DAILY_BUDGET = 40;
+const MONTHLY_BUDGET = 500;
+let creditsToday = 9;
+let creditsMonth = 121;
 
 const randn = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
 const clamp = (x: number) => Math.min(0.97, Math.max(0.03, x));
@@ -111,12 +120,25 @@ function tick() {
   }
   evListeners.forEach((f) => f());
 }
-setInterval(tick, 1500);
+if (!MANUAL) setInterval(tick, 1500);
+
+const PROP_SPORTS = new Set(['basketball_nba', 'americanfootball_nfl']);
+function estimate(sport: string): { main_credits: number; props_credits: number; events_in_window: number } {
+  const sportsSel = (sportsFx as Sport[]).filter((s) => sport === 'all' || s.key === sport);
+  let events = 0;
+  for (const s of sportsSel) if (PROP_SPORTS.has(s.key)) events += screens.get(skey(s.key, 'props'))?.events.length ?? 0;
+  return { main_credits: sportsSel.length * 3, props_credits: events * 3, events_in_window: events };
+}
 
 const bookTitles = new Map((booksFx as Book[]).map((b) => [b.key, b.title]));
 const sportTitles = new Map((sportsFx as Sport[]).map((s) => [s.key, s.title]));
 const targetBooks = (flag('mocktargets') ?? '').split(',').filter(Boolean);
-const evEnvelope = (minEv = 0) => scanEv(screens.values(), { minEv, targetBooks, bookTitles, sportTitles });
+const evEnvelope = (minEv = 0) => {
+  const env = scanEv(screens.values(), { minEv, targetBooks, bookTitles, sportTitles, nowMs: MANUAL ? lastScanMs : Date.now() });
+  env.generated_at = nowIso();
+  env.scan_age_secs = Math.round((Date.now() - lastScanMs) / 1000);
+  return env;
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -135,7 +157,20 @@ export async function mockFetch(path: string): Promise<unknown> {
   const q = u.searchParams;
   switch (u.pathname) {
     case '/api/health':
-      return { ...(healthFx as Health), requests_remaining: requestsRemaining, requests_used: 500 - requestsRemaining, last_poll: lastPoll } satisfies Health;
+      return {
+        ...(healthFx as Health),
+        requests_remaining: requestsRemaining,
+        requests_used: 500 - requestsRemaining,
+        last_poll: lastPoll,
+        mode: MANUAL ? 'manual' : 'auto',
+        daily_budget: DAILY_BUDGET,
+        monthly_budget: MONTHLY_BUDGET,
+        credits_today: creditsToday,
+        credits_month: creditsMonth,
+        last_scan: new Date(lastScanMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      } satisfies Health;
+    case '/api/refresh/estimate':
+      return estimate(q.get('sport') || 'all');
     case '/api/sports':
       return sportsList();
     case '/api/books':
@@ -214,4 +249,44 @@ export function mockStream(url: string): StreamLike {
       unsub?.();
     },
   };
+}
+
+/** POST /api/refresh?sport=&props= — one manual scan within the daily/monthly budget. */
+export async function mockPost(path: string): Promise<unknown> {
+  await sleep(900 + Math.random() * 600);
+  if (flag('mockapi') === 'fail') throw new Error('Mock API failure (mockapi=fail)');
+  const u = new URL(path, location.origin);
+  if (u.pathname !== '/api/refresh') throw new Error(`404 ${u.pathname}`);
+  const est = estimate(u.searchParams.get('sport') || 'all');
+  const left = () => Math.min(DAILY_BUDGET - creditsToday, MONTHLY_BUDGET - creditsMonth);
+  let spent = 0;
+  let skipped: string | null = null;
+  if (est.main_credits > left()) {
+    skipped = `Main markets need ${est.main_credits} credits but only ${left()} left in today's budget`;
+  } else {
+    spent += est.main_credits;
+    creditsToday += est.main_credits;
+    creditsMonth += est.main_credits;
+    if (u.searchParams.get('props') === '1') {
+      if (est.props_credits > left()) skipped = `Props skipped: need ${est.props_credits} credits, ${left()} left today`;
+      else {
+        spent += est.props_credits;
+        creditsToday += est.props_credits;
+        creditsMonth += est.props_credits;
+      }
+    }
+  }
+  if (spent > 0) {
+    lastScanMs = Date.now();
+    // A real scan re-quotes every book for the scanned sport(s): refresh timestamps.
+    const sp = u.searchParams.get('sport') || 'all';
+    const ts = nowIso();
+    for (const scr of screens.values()) {
+      if (sp !== 'all' && scr.sport !== sp) continue;
+      for (const ev of scr.events) for (const o of ev.outcomes) for (const c of Object.values(o.cells)) c.last_update = ts;
+    }
+    for (let i = 0; i < 10; i++) tick(); // tick() notifies stream subscribers
+    requestsRemaining = Math.max(0, requestsRemaining - spent);
+  }
+  return { ok: spent > 0, credits_spent: spent, credits_today: creditsToday, daily_budget: DAILY_BUDGET, skipped_reason: skipped };
 }

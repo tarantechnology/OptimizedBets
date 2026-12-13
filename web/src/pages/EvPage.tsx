@@ -12,6 +12,7 @@ import { persisted } from '../lib/persist';
 import { BookChip, bookTitle } from '../components/BookChip';
 import { Seg } from '../components/Seg';
 import { EmptyState, SkeletonRows } from '../components/States';
+import { STALE_SCAN_SECS } from '../components/ScanControl';
 
 type SortKey = 'ev' | 'start' | 'book' | 'kelly' | 'refs' | 'age';
 const SORT_LABEL: Record<SortKey, string> = { ev: 'EV %', start: 'start time', book: 'sportsbook', kelly: 'quarter Kelly %', refs: 'reference count', age: 'odds age' };
@@ -36,6 +37,12 @@ export default function EvPage() {
   const [btype, setBtype] = createSignal<BookType | 'all'>('all');
   const [liveF, setLiveF] = createSignal<LiveFilter>('all');
   const [sort, setSort] = createSignal<{ key: SortKey; dir: 1 | -1 }>({ key: 'ev', dir: -1 });
+  /** epoch ms of the upstream scan behind the current data (from scan_age_secs) */
+  const [scanAt, setScanAt] = createSignal<number | null>(null);
+  const scanAge = () => {
+    const t = scanAt();
+    return t === null ? null : Math.max(0, Math.round((now() - t) / 1000));
+  };
 
   createEffect(
     on(
@@ -48,6 +55,7 @@ export default function EvPage() {
           onData: (d) => {
             if (!d || !Array.isArray(d.opportunities)) return;
             setUpdatedAt(Date.parse(d.generated_at) || Date.now());
+            setScanAt(typeof d.scan_age_secs === 'number' ? Date.now() - d.scan_age_secs * 1000 : null);
             setSt('error', null);
             setSt('params', reconcile(d.params));
             if (!st.rows) setSt('rows', d.opportunities);
@@ -139,6 +147,12 @@ export default function EvPage() {
           <p class="method" id="ev-methodology">
             Fair odds = sharp-weighted no-vig consensus of other books at the exact same line; the offering book is excluded.
           </p>
+          <Show when={scanAge() !== null}>
+            <span class="scan-age" classList={{ 'scan-stale': scanAge()! > STALE_SCAN_SECS }} id="ev-scan-age">
+              Odds scanned {fmtAgo(scanAge()!)}
+              {scanAge()! > STALE_SCAN_SECS ? ' — stale, scan again before betting' : ''}
+            </span>
+          </Show>
           <nav class="export" id="ev-export" aria-label="Export current +EV list">
             Export:{' '}
             <a id="ev-export-json" href={`/api/ev${exportQs()}`} target="_blank" rel="noopener">JSON</a> ·{' '}
