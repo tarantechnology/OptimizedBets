@@ -1,0 +1,38 @@
+[
+  {
+    "key": "basketball_nba",
+    "title": "NBA",
+    "group": "Basketball",
+    "event_count": 6
+  },
+  {
+    "key": "americanfootball_nfl",
+    "title": "NFL",
+    "group": "American Football",
+    "event_count": 5
+  },
+  {
+    "key": "icehockey_nhl",
+    "title": "NHL",
+    "group": "Ice Hockey",
+    "event_count": 4
+  },
+  {
+    "key": "soccer_epl",
+    "title": "EPL",
+    "group": "Soccer",
+    "event_count": 4
+  },
+  {
+    "key": "basketball_ncaab",
+    "title": "NCAAB",
+    "group": "Basketball",
+    "event_count": 4
+  },
+  {
+    "key": "americanfootball_ncaaf",
+    "title": "NCAAF",
+    "group": "American Football",
+    "event_count": 3
+  }
+]

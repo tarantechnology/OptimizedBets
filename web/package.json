@@ -1,0 +1,22 @@
+{
+  "name": "optimizedbets-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_MOCK=1 vite",
+    "build": "tsc -p . --noEmit && vite build",
+    "typecheck": "tsc -p . --noEmit",
+    "preview": "vite preview",
+    "gen:fixtures": "node --experimental-strip-types --no-warnings src/mock/gen-fixtures.ts"
+  },
+  "dependencies": {
+    "solid-js": "^1.9.21"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2",
+    "vite-plugin-solid": "^2.11.17"
+  }
+}

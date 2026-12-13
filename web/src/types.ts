@@ -1,0 +1,148 @@
+// Shapes from docs/CONTRACT.md (snake_case, binding).
+
+/** Odds Screen tabs. `props` = Player Props tab (outcomes "LeBron James Over 25.5 · Points"). */
+export type Market = 'h2h' | 'spreads' | 'totals' | 'props';
+/** Market key on EV/arb rows: h2h | spreads | totals | player_points | ... (generic). */
+export type MarketKey = string;
+export type BookType = 'sportsbook' | 'exchange' | 'dfs';
+
+export interface Health {
+  ok: boolean;
+  provider: 'the_odds_api' | 'mock' | string;
+  requests_remaining: number | null;
+  requests_used: number | null;
+  last_poll: string | null;
+  sports_tracked: number;
+}
+
+export interface Sport {
+  key: string;
+  title: string;
+  group: string;
+  event_count: number;
+}
+
+export interface Book {
+  key: string;
+  title: string;
+  sharp: boolean;
+}
+
+export interface Cell {
+  point: number | null;
+  american: number;
+  decimal: number;
+  last_update: string;
+  /** leave-one-out EV% for this book at this cell's exact point; null if not computable */
+  ev_pct?: number | null;
+}
+
+export interface PriceRef {
+  book: string;
+  american: number;
+  point: number | null;
+}
+
+export interface Outcome {
+  name: string;
+  consensus_point: number | null;
+  cells: Record<string, Cell>;
+  best: PriceRef | null;
+  best_line: PriceRef | null;
+  fair_american: number | null;
+  fair_prob: number | null;
+  ev_pct: number | null;
+}
+
+export interface OddsEvent {
+  id: string;
+  commence_time: string;
+  live: boolean;
+  home_team: string;
+  away_team: string;
+  outcomes: Outcome[];
+}
+
+export interface OddsScreen {
+  sport: string;
+  market: Market;
+  updated_at: string;
+  books: string[];
+  events: OddsEvent[];
+}
+
+export interface EvOpportunity {
+  id: string;
+  sport: string;
+  sport_title: string;
+  event_id: string;
+  event: string;
+  home_team: string;
+  away_team: string;
+  commence_time: string;
+  live: boolean;
+  market: MarketKey;
+  market_label: string;
+  outcome: string;
+  point: number | null;
+  /** player name for props, else null */
+  player: string | null;
+  bet: string;
+  book: string;
+  book_title: string;
+  book_type: BookType;
+  /** present for DFS books */
+  price_note?: string | null;
+  offered_american: number;
+  offered_decimal: number;
+  offered_implied_prob: number;
+  fair_american: number;
+  fair_prob: number;
+  ev_pct: number;
+  kelly_pct: number;
+  reference_books: string[];
+  reference_count: number;
+  sharp_reference: boolean;
+  insufficient_reference: boolean;
+  odds_timestamp: string;
+}
+
+export interface EvParams {
+  min_ev_pct: number;
+  min_ref_books: number;
+  recommended_ref_books: number;
+  stale_secs: number;
+  exclude_push_lines: boolean;
+  sharp_books: string[];
+  sharp_weight: number;
+  target_books: string[];
+  target_filter_configured: boolean;
+}
+
+export interface EvEnvelope {
+  generated_at: string;
+  count: number;
+  params: EvParams;
+  opportunities: EvOpportunity[];
+}
+
+export interface ArbLeg {
+  outcome: string;
+  book: string;
+  american: number;
+  point: number | null;
+  stake_pct: number;
+}
+
+export interface Arb {
+  event_id: string;
+  sport: string;
+  home_team: string;
+  away_team: string;
+  commence_time: string;
+  live: boolean;
+  market: MarketKey;
+  point: number | null;
+  profit_pct: number;
+  legs: ArbLeg[];
+}

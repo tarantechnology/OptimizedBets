@@ -1,0 +1,323 @@
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js';
+import { createStore, reconcile } from 'solid-js/store';
+import type { BookType, EvEnvelope, EvOpportunity, EvParams } from '../types';
+import { route, setParams } from '../lib/router';
+import { createLiveFeed } from '../lib/live';
+import { flash } from '../lib/flash';
+import { americanToDecimal, fmtAgo, fmtOdds, fmtPct, fmtSignedPct, fmtStart } from '../lib/format';
+import { now, setUpdatedAt } from '../state/conn';
+import { sports } from '../state/meta';
+import { minEv, oddsFormat, setMinEv } from '../state/settings';
+import { persisted } from '../lib/persist';
+import { BookChip, bookTitle } from '../components/BookChip';
+import { Seg } from '../components/Seg';
+import { EmptyState, SkeletonRows } from '../components/States';
+
+type SortKey = 'ev' | 'start' | 'book' | 'kelly' | 'refs' | 'age';
+type LiveFilter = 'all' | 'live' | 'pregame';
+type MarketFilter = 'all' | 'h2h' | 'spreads' | 'totals' | 'props';
+const BOOK_TYPE_LABEL: Record<BookType, string> = { sportsbook: 'Sportsbook', exchange: 'Exchange', dfs: 'DFS' };
+const isProp = (r: EvOpportunity) => r.player !== null || r.market.startsWith('player_');
+
+const [hideThin, setHideThin] = persisted<boolean>('ob.ev.hideThin', false, (v): v is boolean => typeof v === 'boolean');
+const [evBook, setEvBook] = persisted<string>('ob.ev.book', 'all', (v): v is string => typeof v === 'string');
+
+const domId = (id: string) => `ev-${id.replace(/[^a-zA-Z0-9_-]+/g, '-')}`;
+
+export default function EvPage() {
+  const sport = createMemo(() => route().params.get('sport') || 'all');
+  const [st, setSt] = createStore<{ rows: EvOpportunity[] | null; params: EvParams | null; error: string | null }>({
+    rows: null,
+    params: null,
+    error: null,
+  });
+  const [market, setMarket] = createSignal<MarketFilter>('all');
+  const [btype, setBtype] = createSignal<BookType | 'all'>('all');
+  const [liveF, setLiveF] = createSignal<LiveFilter>('all');
+  const [sort, setSort] = createSignal<{ key: SortKey; dir: 1 | -1 }>({ key: 'ev', dir: -1 });
+
+  createEffect(
+    on(
+      () => true,
+      () => {
+        const stop = createLiveFeed<EvEnvelope>({
+          stream: '/api/stream?ev=1',
+          event: 'ev',
+          poll: '/api/ev',
+          onData: (d) => {
+            if (!d || !Array.isArray(d.opportunities)) return;
+            setUpdatedAt(Date.parse(d.generated_at) || Date.now());
+            setSt('error', null);
+            setSt('params', reconcile(d.params));
+            if (!st.rows) setSt('rows', d.opportunities);
+            else setSt('rows', reconcile(d.opportunities, { key: 'id', merge: true }));
+          },
+          onError: (msg) => setSt('error', msg),
+        });
+        onCleanup(() => {
+          stop();
+          setUpdatedAt(null);
+        });
+      },
+    ),
+  );
+
+  const bookOptions = createMemo(() => [...new Set((st.rows ?? []).map((r) => r.book))].sort((a, b) => bookTitle(a).localeCompare(bookTitle(b))));
+
+  const rows = createMemo(() => {
+    const all = st.rows ?? [];
+    const sp = sport();
+    const mk = market();
+    const bk = evBook();
+    const min = minEv();
+    const thin = hideThin();
+    const lf = liveF();
+    const bt = btype();
+    const { key, dir } = sort();
+    const out = all.filter(
+      (r) =>
+        r.ev_pct >= min &&
+        (sp === 'all' || r.sport === sp) &&
+        (mk === 'all' || (mk === 'props' ? isProp(r) : r.market === mk)) &&
+        (bt === 'all' || (r.book_type ?? 'sportsbook') === bt) &&
+        (bk === 'all' || r.book === bk) &&
+        (!thin || !r.insufficient_reference) &&
+        (lf === 'all' || (lf === 'live') === r.live),
+    );
+    const cmp: Record<SortKey, (a: EvOpportunity, b: EvOpportunity) => number> = {
+      ev: (a, b) => a.ev_pct - b.ev_pct,
+      kelly: (a, b) => a.kelly_pct - b.kelly_pct,
+      refs: (a, b) => a.reference_count - b.reference_count,
+      start: (a, b) => Date.parse(a.commence_time) - Date.parse(b.commence_time),
+      age: (a, b) => Date.parse(b.odds_timestamp) - Date.parse(a.odds_timestamp),
+      book: (a, b) => (a.book_title || bookTitle(a.book)).localeCompare(b.book_title || bookTitle(b.book)),
+    };
+    return out.sort((a, b) => cmp[key](a, b) * dir || b.ev_pct - a.ev_pct || a.id.localeCompare(b.id));
+  });
+
+  const exportQs = createMemo(() => {
+    const q = new URLSearchParams();
+    if (minEv() > 0) q.set('min_ev', String(minEv()));
+    if (sport() !== 'all') q.set('sport', sport());
+    if (market() !== 'all' && market() !== 'props') q.set('market', market());
+    if (evBook() !== 'all') q.set('book', evBook());
+    const s = q.toString();
+    return s ? `?${s}` : '';
+  });
+
+  // Numeric columns default to descending, text/time columns to ascending.
+  const firstDir = (k: SortKey): 1 | -1 => (k === 'ev' || k === 'kelly' || k === 'refs' ? -1 : 1);
+  const th = (key: SortKey, label: string, cls = '', title?: string) => (
+    <th
+      scope="col"
+      class={`sortable ${cls}`}
+      classList={{ sorted: sort().key === key }}
+      title={title}
+      aria-sort={sort().key === key ? (sort().dir === -1 ? 'descending' : 'ascending') : 'none'}
+    >
+      <button
+        type="button"
+        class="th-btn"
+        aria-label={`Sort by ${label}`}
+        onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : firstDir(key) }))}
+      >
+        {label}
+        <span class="sort-ind" aria-hidden="true">{sort().key === key ? (sort().dir === -1 ? '▼' : '▲') : ''}</span>
+      </button>
+    </th>
+  );
+
+  return (
+    <div class="page table-page" id="ev-page">
+      <div class="ev-header">
+        <div class="ev-title-row">
+          <h1 class="page-title" id="ev-title">+EV Bets</h1>
+          <p class="method" id="ev-methodology">
+            Fair odds = sharp-weighted no-vig consensus of other books at the exact same line; the offering book is excluded.
+          </p>
+          <nav class="export" id="ev-export" aria-label="Export current +EV list">
+            Export:{' '}
+            <a id="ev-export-json" href={`/api/ev${exportQs()}`} target="_blank" rel="noopener">JSON</a> ·{' '}
+            <a id="ev-export-csv" href={`/api/ev.csv${exportQs()}`} target="_blank" rel="noopener">CSV</a> ·{' '}
+            <a id="ev-export-txt" href={`/api/ev.txt${exportQs()}`} target="_blank" rel="noopener">TXT</a>
+          </nav>
+        </div>
+        <Show when={st.params && !st.params.target_filter_configured}>
+          <div class="banner-warn" role="alert" id="ev-target-warning">
+            ⚠ Target sportsbook allowlist not configured — showing all books. Set EV_TARGET_BOOKS to the platforms you've verified are legal for you.
+          </div>
+        </Show>
+      </div>
+      <div class="toolbar" role="search" aria-label="Filter +EV bets">
+        <label class="slider">
+          Min EV <b id="ev-min-value">{minEv().toFixed(1)}%</b>
+          <input id="ev-min" aria-label="Minimum EV percent" type="range" min="0" max="10" step="0.5" value={minEv()} onInput={(e) => setMinEv(Number(e.currentTarget.value))} />
+        </label>
+        <label class="select">
+          Sport
+          <select id="ev-sport" aria-label="Sport" value={sport()} onChange={(e) => setParams({ sport: e.currentTarget.value === 'all' ? null : e.currentTarget.value })}>
+            <option value="all">All sports</option>
+            <For each={sports() ?? []}>{(s) => <option value={s.key}>{s.title}</option>}</For>
+          </select>
+        </label>
+        <label class="select">
+          Market
+          <select id="ev-market" aria-label="Market" value={market()} onChange={(e) => setMarket(e.currentTarget.value as MarketFilter)}>
+            <option value="all">All markets</option>
+            <option value="h2h">Moneyline</option>
+            <option value="spreads">Spread</option>
+            <option value="totals">Total</option>
+            <option value="props">Player props</option>
+          </select>
+        </label>
+        <label class="select">
+          Book type
+          <select id="ev-book-type" aria-label="Book type" value={btype()} onChange={(e) => setBtype(e.currentTarget.value as BookType | 'all')}>
+            <option value="all">All types</option>
+            <option value="sportsbook">Sportsbook</option>
+            <option value="exchange">Exchange</option>
+            <option value="dfs">DFS</option>
+          </select>
+        </label>
+        <label class="select">
+          Sportsbook
+          <select id="ev-book" aria-label="Sportsbook" value={evBook()} onChange={(e) => setEvBook(e.currentTarget.value)}>
+            <option value="all">All sportsbooks</option>
+            <For each={bookOptions()}>{(b) => <option value={b} selected={evBook() === b}>{bookTitle(b)}</option>}</For>
+          </select>
+        </label>
+        <Seg
+          label="Live or pre-game"
+          value={liveF()}
+          onChange={setLiveF}
+          options={[
+            { value: 'all', label: 'All games' },
+            { value: 'live', label: 'Live' },
+            { value: 'pregame', label: 'Pre-game' },
+          ]}
+        />
+        <label class="check">
+          <input id="ev-hide-thin" type="checkbox" aria-label="Hide thin-reference bets" checked={hideThin()} onChange={(e) => setHideThin(e.currentTarget.checked)} />
+          Hide thin-reference
+        </label>
+        <span class="muted count" id="ev-count" aria-live="polite">
+          {rows().length} of {st.rows?.length ?? 0} bets
+        </span>
+      </div>
+      <Show
+        when={st.rows}
+        fallback={
+          <Show when={st.error} fallback={<SkeletonRows rows={12} cols={10} />}>
+            <EmptyState title="Couldn't load +EV bets" tone="error"><p>{st.error}</p><p class="muted">Retrying automatically.</p></EmptyState>
+          </Show>
+        }
+      >
+        <Show when={rows().length > 0} fallback={<EmptyState title="No +EV bets match these filters"><p class="muted">Lower the minimum EV or widen the filters.</p></EmptyState>}>
+          <div class="table-scroll">
+            <table class="dtable ev-table" id="ev-table" aria-labelledby="ev-title" aria-describedby="ev-methodology">
+              <caption class="sr-cap">
+                Positive expected-value bets, {rows().length} rows, sorted by {sort().key === 'ev' ? 'EV %' : sort().key} {sort().dir === -1 ? 'descending' : 'ascending'}.
+              </caption>
+              <thead>
+                <tr>
+                  {th('ev', 'EV %', 'num')}
+                  <th scope="col">Bet</th>
+                  <th scope="col">Market</th>
+                  <th scope="col">Event</th>
+                  {th('start', 'Start')}
+                  {th('book', 'Sportsbook')}
+                  <th scope="col" class="num">Offered odds</th>
+                  <th scope="col" class="num">Offered implied %</th>
+                  <th scope="col" class="num">Fair odds</th>
+                  <th scope="col" class="num">Fair %</th>
+                  {th('refs', 'Refs', '', 'Number of other books used to compute fair odds')}
+                  {th('kelly', 'Quarter Kelly %', 'num', 'Quarter-Kelly stake as % of bankroll')}
+                  {th('age', 'Odds age', 'num')}
+                </tr>
+              </thead>
+              <tbody>
+                <For each={rows()}>{(r) => <EvTr r={r} />}</For>
+              </tbody>
+            </table>
+          </div>
+        </Show>
+      </Show>
+    </div>
+  );
+}
+
+function EvTr(p: { r: EvOpportunity }) {
+  let oddsEl: HTMLTableCellElement | undefined;
+  createEffect(
+    on(
+      () => p.r.offered_american,
+      (cur, prev) => {
+        if (prev === undefined || cur === prev) return;
+        flash(oddsEl, americanToDecimal(cur) > americanToDecimal(prev) ? 'up' : 'down');
+      },
+    ),
+  );
+  const start = createMemo(() => fmtStart(p.r.commence_time));
+  const age = () => Math.max(0, Math.round((now() - Date.parse(p.r.odds_timestamp)) / 1000));
+  const tint = () => Math.min(0.32, 0.06 + p.r.ev_pct * 0.03);
+  return (
+    <tr
+      id={domId(p.r.id)}
+      data-ev-pct={p.r.ev_pct}
+      data-book={p.r.book}
+      data-bet={p.r.bet}
+      data-event-id={p.r.event_id}
+      data-market={p.r.market}
+      data-player={p.r.player ?? undefined}
+      data-book-type={p.r.book_type ?? 'sportsbook'}
+      data-offered-american={p.r.offered_american}
+      data-fair-prob={p.r.fair_prob}
+      data-thin-reference={p.r.insufficient_reference ? 'true' : 'false'}
+    >
+      <td class="num ev-strong" style={{ '--t': tint() }}>{fmtSignedPct(p.r.ev_pct)}</td>
+      <th scope="row" class="bet">{p.r.bet}</th>
+      <td>{p.r.market_label}</td>
+      <td class="game">
+        <span class="sport-tag">{p.r.sport_title || p.r.sport}</span> {p.r.event}
+      </td>
+      <td>
+        <Show when={p.r.live} fallback={<span>{start().day} {start().time}</span>}>
+          <span class="badge-live">Live</span>
+        </Show>
+      </td>
+      <td>
+        <span class="book-cell">
+          <BookChip book={p.r.book} /> {p.r.book_title || bookTitle(p.r.book)}
+          <Show when={p.r.book_type && p.r.book_type !== 'sportsbook'}>
+            <span class={`badge-btype badge-${p.r.book_type}`}>{BOOK_TYPE_LABEL[p.r.book_type]}</span>
+          </Show>
+        </span>
+        <Show when={p.r.price_note}>
+          <span class="price-note">{p.r.price_note}</span>
+        </Show>
+      </td>
+      <td class="num px cell-flash" ref={oddsEl}>{fmtOdds(p.r.offered_american, oddsFormat(), p.r.offered_decimal)}</td>
+      <td class="num">{fmtPct(p.r.offered_implied_prob, 2)}</td>
+      <td class="num px-fair">{fmtOdds(p.r.fair_american, oddsFormat())}</td>
+      <td class="num">{fmtPct(p.r.fair_prob, 2)}</td>
+      <td>
+        <div class="refs">
+        <details>
+          <summary>
+            {p.r.reference_count} {p.r.reference_count === 1 ? 'book' : 'books'}
+          </summary>
+          <div class="ref-list">{p.r.reference_books.map(bookTitle).join(', ')}</div>
+        </details>
+        <Show when={p.r.sharp_reference}>
+          <span class="badge badge-sharp">Sharp ref</span>
+        </Show>
+        <Show when={p.r.insufficient_reference}>
+          <span class="badge badge-thin" title="Fewer than the recommended number of reference books, or no sharp book among them">⚠ Thin reference data</span>
+        </Show>
+        </div>
+      </td>
+      <td class="num">{p.r.kelly_pct.toFixed(2)}%</td>
+      <td class="num muted" classList={{ stale: age() > 120 }}>{fmtAgo(age())}</td>
+    </tr>
+  );
+}

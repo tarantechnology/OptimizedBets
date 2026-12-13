@@ -1,0 +1,208 @@
+// Dev-only mock backend (enabled with VITE_MOCK=1). Serves contract-shaped
+// fixtures and simulates the SSE stream by random-walking prices.
+// URL flags for testing: ?mocksse=fail (SSE errors → polling fallback),
+// ?mockapi=fail (every request fails → error states), ?mockslow=1 (2s latency),
+// ?mocktargets=draftkings,fanduel (simulates a configured EV_TARGET_BOOKS allowlist).
+import fx from './fixtures/screens.json';
+import sportsFx from './fixtures/sports.json';
+import booksFx from './fixtures/books.json';
+import healthFx from './fixtures/health.json';
+import type { Health, Market, OddsScreen, Sport, Book } from '../types';
+import type { StreamLike } from '../lib/api';
+import { deriveArbs, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive';
+
+const flag = (k: string) => new URLSearchParams(location.search).get(k);
+const shift = Math.round((Date.now() - Date.parse(fx.generated_at)) / 60e3) * 60e3;
+const shiftIso = (s: string) => new Date(Date.parse(s) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+const screens = new Map<string, OddsScreen>();
+const skey = (sport: string, market: string) => `${sport}|${market}`;
+interface Base { probs: number[]; points: (number | null)[] }
+const bases = new Map<string, Base>();
+
+for (const raw of (fx as unknown as { screens: OddsScreen[] }).screens) {
+  const s = structuredClone(raw);
+  s.updated_at = nowIso();
+  for (const ev of s.events) {
+    ev.commence_time = shiftIso(ev.commence_time);
+    for (const o of ev.outcomes) for (const c of Object.values(o.cells)) c.last_update = shiftIso(c.last_update);
+    // props screens hold many independent Over/Under pairs; game markets are one group
+    const groups: [number, number][] =
+      s.market === 'props' ? ev.outcomes.flatMap((_, i) => (i % 2 === 0 ? [[i, 2] as [number, number]] : [])) : [[0, ev.outcomes.length]];
+    for (const b of s.books) {
+      for (const [start, len] of groups) {
+        const cs = ev.outcomes.slice(start, start + len).map((o) => o.cells[b]);
+        if (cs.length === len && cs.every(Boolean)) {
+          bases.set(`${s.sport}|${s.market}|${ev.id}|${b}|${start}`, { probs: cs.map((c) => 1 / c.decimal), points: cs.map((c) => c.point) });
+        }
+      }
+    }
+    recomputeEvent(ev, s.market);
+  }
+  screens.set(skey(s.sport, s.market), s);
+}
+
+type Listener = () => void;
+const oddsListeners = new Map<string, Set<Listener>>();
+const evListeners = new Set<Listener>();
+let requestsRemaining = (healthFx as Health).requests_remaining ?? 0;
+let lastPoll = nowIso();
+
+const randn = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+const clamp = (x: number) => Math.min(0.97, Math.max(0.03, x));
+
+function tick() {
+  const keys = [...bases.keys()];
+  const dirty = new Set<string>();
+  // Random mutations across all screens, plus a few on every screen someone is watching
+  // so the visible grid always has activity to flash.
+  const picks: string[] = [];
+  for (let i = 0; i < 12; i++) picks.push(keys[Math.floor(Math.random() * keys.length)]);
+  for (const [sk, ls] of oddsListeners) {
+    if (!ls.size) continue;
+    const own = keys.filter((k) => k.startsWith(`${sk}|`));
+    for (let i = 0; i < 4 && own.length; i++) picks.push(own[Math.floor(Math.random() * own.length)]);
+  }
+  for (const k of picks) {
+    const [sport, market, evId, book, startS] = k.split('|');
+    const start = Number(startS);
+    const s = screens.get(skey(sport, market))!;
+    const ev = s.events.find((e) => e.id === evId);
+    if (!ev) continue;
+    const base = bases.get(k)!;
+    const probs = base.probs.slice();
+    const points = base.points.slice();
+    const d = randn() * 0.012;
+    probs[0] += d;
+    probs[1] -= d;
+    if (probs.length === 3) {
+      const d2 = randn() * 0.006;
+      probs[2] += d2;
+      probs[0] -= d2 / 2;
+      probs[1] -= d2 / 2;
+    }
+    if (market !== 'h2h' && market !== 'props' && Math.random() < 0.15) {
+      const st = Math.random() < 0.5 ? -0.5 : 0.5;
+      if (market === 'spreads') {
+        points[0] = (points[0] ?? 0) + st;
+        points[1] = (points[1] ?? 0) - st;
+        probs[0] += st * 0.06;
+        probs[1] -= st * 0.06;
+      } else {
+        points[0] = (points[0] ?? 0) + st;
+        points[1] = (points[1] ?? 0) + st;
+        probs[0] -= st * 0.06;
+        probs[1] += st * 0.06;
+      }
+    }
+    const lu = nowIso();
+    probs.forEach((p, j) => {
+      ev.outcomes[start + j].cells[book] = makeCell(probToAmerican(clamp(p)), points[j], lu);
+    });
+    recomputeEvent(ev, market as Market);
+    dirty.add(skey(sport, market));
+  }
+  lastPoll = nowIso();
+  requestsRemaining = Math.max(0, requestsRemaining - 1);
+  for (const k of dirty) {
+    screens.get(k)!.updated_at = lastPoll;
+    oddsListeners.get(k)?.forEach((f) => f());
+  }
+  evListeners.forEach((f) => f());
+}
+setInterval(tick, 1500);
+
+const bookTitles = new Map((booksFx as Book[]).map((b) => [b.key, b.title]));
+const sportTitles = new Map((sportsFx as Sport[]).map((s) => [s.key, s.title]));
+const targetBooks = (flag('mocktargets') ?? '').split(',').filter(Boolean);
+const evEnvelope = (minEv = 0) => scanEv(screens.values(), { minEv, targetBooks, bookTitles, sportTitles });
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function sportsList(): Sport[] {
+  return (sportsFx as Sport[]).map((s) => ({ ...s, event_count: screens.get(skey(s.key, 'h2h'))?.events.length ?? 0 }));
+}
+
+function filterSport<T extends { sport: string }>(rows: T[], sport: string | null): T[] {
+  return !sport || sport === 'all' ? rows : rows.filter((r) => r.sport === sport);
+}
+
+export async function mockFetch(path: string): Promise<unknown> {
+  await sleep(flag('mockslow') ? 2000 : 60 + Math.random() * 120);
+  if (flag('mockapi') === 'fail') throw new Error('Mock API failure (mockapi=fail)');
+  const u = new URL(path, location.origin);
+  const q = u.searchParams;
+  switch (u.pathname) {
+    case '/api/health':
+      return { ...(healthFx as Health), requests_remaining: requestsRemaining, requests_used: 500 - requestsRemaining, last_poll: lastPoll } satisfies Health;
+    case '/api/sports':
+      return sportsList();
+    case '/api/books':
+      return booksFx as Book[];
+    case '/api/odds': {
+      const s = screens.get(skey(q.get('sport') ?? '', q.get('market') ?? 'h2h'));
+      if (!s) throw new Error(`404 unknown sport/market`);
+      return structuredClone(s);
+    }
+    case '/api/ev': {
+      const env = evEnvelope(Number(q.get('min_ev') ?? 0));
+      const book = q.get('book');
+      const market = q.get('market');
+      env.opportunities = filterSport(env.opportunities, q.get('sport')).filter(
+        (r) => (!book || r.book === book) && (!market || market === 'all' || r.market === market),
+      );
+      env.count = env.opportunities.length;
+      return env;
+    }
+    case '/api/arbs':
+      return filterSport(deriveArbs(screens.values()), q.get('sport'));
+  }
+  throw new Error(`404 ${u.pathname}`);
+}
+
+export function mockStream(url: string): StreamLike {
+  const u = new URL(url, location.origin);
+  const handlers = new Map<string, (data: string) => void>();
+  let onOpen: (() => void) | null = null;
+  let onError: (() => void) | null = null;
+  let closed = false;
+  let unsub: (() => void) | null = null;
+  const emit = (type: string, payload: unknown) => {
+    if (!closed) handlers.get(type)?.(JSON.stringify(payload));
+  };
+  setTimeout(() => {
+    if (closed) return;
+    if (flag('mocksse') === 'fail' || flag('mockapi') === 'fail') {
+      onError?.();
+      return;
+    }
+    onOpen?.();
+    if (u.searchParams.get('ev') === '1') {
+      const f = () => emit('ev', evEnvelope());
+      f();
+      evListeners.add(f);
+      unsub = () => evListeners.delete(f);
+    } else {
+      const k = skey(u.searchParams.get('sport') ?? '', u.searchParams.get('market') ?? 'h2h');
+      const f = () => {
+        const s = screens.get(k);
+        if (s) emit('odds', s);
+      };
+      f();
+      let set = oddsListeners.get(k);
+      if (!set) oddsListeners.set(k, (set = new Set()));
+      set.add(f);
+      unsub = () => set!.delete(f);
+    }
+  }, 80);
+  return {
+    on: (type, fn) => void handlers.set(type, fn),
+    onOpen: (fn) => void (onOpen = fn),
+    onError: (fn) => void (onError = fn),
+    close: () => {
+      closed = true;
+      unsub?.();
+    },
+  };
+}

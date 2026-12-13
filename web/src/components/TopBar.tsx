@@ -1,0 +1,76 @@
+import { Show, createMemo } from 'solid-js';
+import { href, route, type Page } from '../lib/router';
+import { connStatus, now, updatedAt } from '../state/conn';
+import { health } from '../state/meta';
+import { oddsFormat, setOddsFormat } from '../state/settings';
+import { IS_MOCK } from '../lib/api';
+import { fmtAgo } from '../lib/format';
+import { Seg } from './Seg';
+
+const STATUS_LABEL = { idle: 'Idle', connecting: 'Connecting', live: 'Live', polling: 'Polling', error: 'Offline' } as const;
+
+function Logo() {
+  return (
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="var(--brand)" />
+      <path d="M8 21l6-6 4 4 7-8" stroke="var(--bg)" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  );
+}
+
+export function TopBar() {
+  const age = createMemo(() => {
+    const u = updatedAt();
+    return u === null ? null : Math.max(0, Math.round((now() - u) / 1000));
+  });
+  const sportParam = () => {
+    const s = route().params.get('sport');
+    return s && s !== 'all' ? s : null;
+  };
+  const link = (page: Page, label: string) => (
+    <a href={href(page, { sport: page === 'odds' ? sportParam() : route().params.get('sport') })} classList={{ active: route().page === page }}>
+      {label}
+    </a>
+  );
+  return (
+    <header class="topbar">
+      <a class="brand" href="#/ev" aria-label="OptimizedBets home">
+        <Logo />
+        <span class="wordmark">
+          Optimized<b>Bets</b>
+        </span>
+      </a>
+      <nav class="nav">
+        {link('ev', '+EV Bets')}
+        {link('odds', 'Odds Screen')}
+        {link('arbs', 'Arbitrage')}
+      </nav>
+      <div class="tb-right">
+        <Seg
+          label="Odds format"
+          value={oddsFormat()}
+          onChange={setOddsFormat}
+          options={[
+            { value: 'american', label: 'American' },
+            { value: 'decimal', label: 'Decimal' },
+          ]}
+        />
+        <Show when={health()?.requests_remaining != null}>
+          <span class="quota" title={`API requests used: ${health()?.requests_used ?? '?'}`}>
+            Quota <b>{health()!.requests_remaining}</b>
+          </span>
+        </Show>
+        <Show when={IS_MOCK || health()?.provider === 'mock'}>
+          <span class="tag-mock" title="Serving mock data">MOCK</span>
+        </Show>
+        <span class="conn" title={`Connection: ${STATUS_LABEL[connStatus()]}`}>
+          <span class={`dot dot-${connStatus()}`} />
+          <span class="conn-label">{STATUS_LABEL[connStatus()]}</span>
+          <Show when={age() !== null}>
+            <span class="conn-age">· updated {fmtAgo(age()!)}</span>
+          </Show>
+        </span>
+      </div>
+    </header>
+  );
+}

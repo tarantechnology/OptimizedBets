@@ -1,0 +1,97 @@
+[
+  {
+    "key": "draftkings",
+    "title": "DraftKings",
+    "sharp": false
+  },
+  {
+    "key": "fanduel",
+    "title": "FanDuel",
+    "sharp": false
+  },
+  {
+    "key": "betmgm",
+    "title": "BetMGM",
+    "sharp": false
+  },
+  {
+    "key": "williamhill_us",
+    "title": "Caesars",
+    "sharp": false
+  },
+  {
+    "key": "espnbet",
+    "title": "ESPN BET",
+    "sharp": false
+  },
+  {
+    "key": "fanatics",
+    "title": "Fanatics",
+    "sharp": false
+  },
+  {
+    "key": "betrivers",
+    "title": "BetRivers",
+    "sharp": false
+  },
+  {
+    "key": "hardrockbet",
+    "title": "Hard Rock Bet",
+    "sharp": false
+  },
+  {
+    "key": "ballybet",
+    "title": "Bally Bet",
+    "sharp": false
+  },
+  {
+    "key": "bovada",
+    "title": "Bovada",
+    "sharp": false
+  },
+  {
+    "key": "betus",
+    "title": "BetUS",
+    "sharp": false
+  },
+  {
+    "key": "pinnacle",
+    "title": "Pinnacle",
+    "sharp": true
+  },
+  {
+    "key": "betonlineag",
+    "title": "BetOnline.ag",
+    "sharp": true
+  },
+  {
+    "key": "lowvig",
+    "title": "LowVig.ag",
+    "sharp": true
+  },
+  {
+    "key": "fliff",
+    "title": "Fliff",
+    "sharp": false
+  },
+  {
+    "key": "kalshi",
+    "title": "Kalshi",
+    "sharp": false
+  },
+  {
+    "key": "polymarket_us",
+    "title": "Polymarket US",
+    "sharp": false
+  },
+  {
+    "key": "underdog",
+    "title": "Underdog",
+    "sharp": false
+  },
+  {
+    "key": "prizepicks",
+    "title": "PrizePicks",
+    "sharp": false
+  }
+]
