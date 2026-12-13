@@ -47,7 +47,9 @@ export const BOOK_TYPES: Record<string, BookType> = {
   kalshi: 'exchange', polymarket: 'exchange', polymarket_us: 'exchange', novig: 'exchange', prophetx: 'exchange',
   prizepicks: 'dfs', underdog: 'dfs', pick6: 'dfs', dabble_us_dfs: 'dfs', parlayplay: 'dfs',
 };
-export const DFS_PRICE_NOTE = 'DFS prices are indicative; real payout depends on entry multiplier';
+export const DFS_BREAKEVEN_PROB = 0.5421;
+export const DFS_PRICE_NOTE = `DFS pick'em: EV vs ${(DFS_BREAKEVEN_PROB * 100).toFixed(2)}% breakeven (6-pick flex); real payout depends on entry multiplier`;
+export const EXCHANGE_PRICE_NOTE = 'Exchange fees not included';
 const isOver = (name: string) => name === 'Over' || / Over /.test(name);
 
 export interface PropMeta { player: string; stat: string; key: string; side: string; point: number }
@@ -203,7 +205,8 @@ function annotateCellEv(ev: OddsEvent, market: Exclude<Market, 'props'>): void {
     for (const [b, cs] of g.books) {
       const r = leaveOneOut(g, b);
       if (!r) continue;
-      cs.forEach((c, i) => (c.ev_pct = round2((r.fair[i] * c.decimal - 1) * 100)));
+      const dfs = BOOK_TYPES[b] === 'dfs';
+      cs.forEach((c, i) => (c.ev_pct = round2((dfs ? r.fair[i] / DFS_BREAKEVEN_PROB - 1 : r.fair[i] * c.decimal - 1) * 100)));
     }
   }
 }
@@ -237,9 +240,11 @@ export function scanEv(screens: Iterable<OddsScreen>, o: ScanOpts = {}): EvEnvel
           if (!r) continue;
           cs.forEach((c, i) => {
             const fp = r.fair[i];
-            const evp = (fp * c.decimal - 1) * 100;
+            const dfs = BOOK_TYPES[b] === 'dfs';
+            const evp = (dfs ? fp / DFS_BREAKEVEN_PROB - 1 : fp * c.decimal - 1) * 100;
             if (evp < min) return;
             const bdec = c.decimal - 1;
+            const offAm = dfs ? probToAmerican(DFS_BREAKEVEN_PROB) : c.american;
             const outcome = prop ? (i === 0 ? prop.side : ev.outcomes[1].name.includes(' Under ') ? 'Under' : 'No') : ev.outcomes[i].name;
             const mkey = prop ? prop.key : market;
             const bt = BOOK_TYPES[b] ?? 'sportsbook';
@@ -263,14 +268,14 @@ export function scanEv(screens: Iterable<OddsScreen>, o: ScanOpts = {}): EvEnvel
               book: b,
               book_title: o.bookTitles?.get(b) ?? b,
               book_type: bt,
-              price_note: bt === 'dfs' ? DFS_PRICE_NOTE : null,
-              offered_american: c.american,
-              offered_decimal: round2(c.decimal),
-              offered_implied_prob: Math.round((1 / c.decimal) * 1e4) / 1e4,
+              price_note: bt === 'dfs' ? DFS_PRICE_NOTE : bt === 'exchange' ? EXCHANGE_PRICE_NOTE : null,
+              offered_american: offAm,
+              offered_decimal: round2(dfs ? 1 / DFS_BREAKEVEN_PROB : c.decimal),
+              offered_implied_prob: dfs ? DFS_BREAKEVEN_PROB : Math.round((1 / c.decimal) * 1e4) / 1e4,
               fair_american: probToAmerican(fp),
               fair_prob: Math.round(fp * 1e4) / 1e4,
               ev_pct: round2(evp),
-              kelly_pct: round2(Math.max(0, (bdec * fp - (1 - fp)) / bdec) * 25),
+              kelly_pct: dfs ? null : round2(Math.max(0, (bdec * fp - (1 - fp)) / bdec) * 25),
               reference_books: r.refs,
               reference_count: r.refs.length,
               sharp_reference: sharp,

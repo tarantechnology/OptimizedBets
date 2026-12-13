@@ -14,6 +14,7 @@ import { Seg } from '../components/Seg';
 import { EmptyState, SkeletonRows } from '../components/States';
 
 type SortKey = 'ev' | 'start' | 'book' | 'kelly' | 'refs' | 'age';
+const SORT_LABEL: Record<SortKey, string> = { ev: 'EV %', start: 'start time', book: 'sportsbook', kelly: 'quarter Kelly %', refs: 'reference count', age: 'odds age' };
 type LiveFilter = 'all' | 'live' | 'pregame';
 type MarketFilter = 'all' | 'h2h' | 'spreads' | 'totals' | 'props';
 const BOOK_TYPE_LABEL: Record<BookType, string> = { sportsbook: 'Sportsbook', exchange: 'Exchange', dfs: 'DFS' };
@@ -86,20 +87,23 @@ export default function EvPage() {
     );
     const cmp: Record<SortKey, (a: EvOpportunity, b: EvOpportunity) => number> = {
       ev: (a, b) => a.ev_pct - b.ev_pct,
-      kelly: (a, b) => a.kelly_pct - b.kelly_pct,
+      kelly: (a, b) => (a.kelly_pct ?? -1) - (b.kelly_pct ?? -1),
       refs: (a, b) => a.reference_count - b.reference_count,
       start: (a, b) => Date.parse(a.commence_time) - Date.parse(b.commence_time),
       age: (a, b) => Date.parse(b.odds_timestamp) - Date.parse(a.odds_timestamp),
       book: (a, b) => (a.book_title || bookTitle(a.book)).localeCompare(b.book_title || bookTitle(b.book)),
     };
-    return out.sort((a, b) => cmp[key](a, b) * dir || b.ev_pct - a.ev_pct || a.id.localeCompare(b.id));
+    // Null Kelly (DFS) always sorts last, whichever direction.
+    const nullLast = (a: EvOpportunity, b: EvOpportunity) => (key === 'kelly' ? Number(a.kelly_pct == null) - Number(b.kelly_pct == null) : 0);
+    return out.sort((a, b) => nullLast(a, b) || cmp[key](a, b) * dir || b.ev_pct - a.ev_pct || a.id.localeCompare(b.id));
   });
 
   const exportQs = createMemo(() => {
     const q = new URLSearchParams();
     if (minEv() > 0) q.set('min_ev', String(minEv()));
     if (sport() !== 'all') q.set('sport', sport());
-    if (market() !== 'all' && market() !== 'props') q.set('market', market());
+    if (market() !== 'all') q.set('market', market());
+    if (btype() !== 'all') q.set('book_type', btype());
     if (evBook() !== 'all') q.set('book', evBook());
     const s = q.toString();
     return s ? `?${s}` : '';
@@ -216,7 +220,7 @@ export default function EvPage() {
           <div class="table-scroll">
             <table class="dtable ev-table" id="ev-table" aria-labelledby="ev-title" aria-describedby="ev-methodology">
               <caption class="sr-cap">
-                Positive expected-value bets, {rows().length} rows, sorted by {sort().key === 'ev' ? 'EV %' : sort().key} {sort().dir === -1 ? 'descending' : 'ascending'}.
+                Positive expected-value bets, {rows().length} rows, sorted by {SORT_LABEL[sort().key]} {sort().dir === -1 ? 'descending' : 'ascending'}.
               </caption>
               <thead>
                 <tr>
@@ -316,7 +320,12 @@ function EvTr(p: { r: EvOpportunity }) {
         </Show>
         </div>
       </td>
-      <td class="num">{p.r.kelly_pct.toFixed(2)}%</td>
+      <Show
+        when={p.r.kelly_pct !== null && p.r.kelly_pct !== undefined}
+        fallback={<td class="num muted" title="Kelly not applicable to DFS pick'em">— <span class="sub">n/a (DFS)</span></td>}
+      >
+        <td class="num">{p.r.kelly_pct!.toFixed(2)}%</td>
+      </Show>
       <td class="num muted" classList={{ stale: age() > 120 }}>{fmtAgo(age())}</td>
     </tr>
   );

@@ -4,5 +4,9 @@
   "requests_remaining": 480,
   "requests_used": 20,
   "last_poll": "2026-12-13T20:00:00Z",
-  "sports_tracked": 6
+  "sports_tracked": 6,
+  "credits_last_hour": 36,
+  "credits_today": 212,
+  "projected_monthly": 7800,
+  "cost_per_call": 6
 }

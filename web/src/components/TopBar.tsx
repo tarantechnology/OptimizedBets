@@ -55,9 +55,14 @@ export function TopBar() {
             { value: 'decimal', label: 'Decimal' },
           ]}
         />
+        <Show when={health()?.credits_last_hour != null || health()?.credits_today != null || health()?.projected_monthly != null}>
+          <span class="quota" id="credit-meter" title={`Upstream API credits. Cost per call: ${health()?.cost_per_call ?? '?'}`}>
+            Credits: <b>{health()?.credits_last_hour ?? '—'}</b>/hr · <b>{health()?.credits_today ?? '—'}</b> today · ~<b>{health()?.projected_monthly?.toLocaleString() ?? '—'}</b>/mo
+          </span>
+        </Show>
         <Show when={health()?.requests_remaining != null}>
           <span class="quota" title={`API requests used: ${health()?.requests_used ?? '?'}`}>
-            Quota <b>{health()!.requests_remaining}</b>
+            Remaining <b>{health()!.requests_remaining}</b>
           </span>
         </Show>
         <Show when={IS_MOCK || health()?.provider === 'mock'}>

@@ -2,96 +2,115 @@
   {
     "key": "draftkings",
     "title": "DraftKings",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "fanduel",
     "title": "FanDuel",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "betmgm",
     "title": "BetMGM",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "williamhill_us",
     "title": "Caesars",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "espnbet",
     "title": "ESPN BET",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "fanatics",
     "title": "Fanatics",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "betrivers",
     "title": "BetRivers",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "hardrockbet",
     "title": "Hard Rock Bet",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "ballybet",
     "title": "Bally Bet",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "bovada",
     "title": "Bovada",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "betus",
     "title": "BetUS",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "pinnacle",
     "title": "Pinnacle",
-    "sharp": true
+    "sharp": true,
+    "book_type": "sportsbook"
   },
   {
     "key": "betonlineag",
     "title": "BetOnline.ag",
-    "sharp": true
+    "sharp": true,
+    "book_type": "sportsbook"
   },
   {
     "key": "lowvig",
     "title": "LowVig.ag",
-    "sharp": true
+    "sharp": true,
+    "book_type": "sportsbook"
   },
   {
     "key": "fliff",
     "title": "Fliff",
-    "sharp": false
+    "sharp": false,
+    "book_type": "sportsbook"
   },
   {
     "key": "kalshi",
     "title": "Kalshi",
-    "sharp": false
+    "sharp": false,
+    "book_type": "exchange"
   },
   {
     "key": "polymarket_us",
     "title": "Polymarket US",
-    "sharp": false
+    "sharp": false,
+    "book_type": "exchange"
   },
   {
     "key": "underdog",
     "title": "Underdog",
-    "sharp": false
+    "sharp": false,
+    "book_type": "dfs"
   },
   {
     "key": "prizepicks",
     "title": "PrizePicks",
-    "sharp": false
+    "sharp": false,
+    "book_type": "dfs"
   }
 ]

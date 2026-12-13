@@ -13,6 +13,11 @@ export interface Health {
   requests_used: number | null;
   last_poll: string | null;
   sports_tracked: number;
+  /** credit meter (null until enough data) */
+  credits_last_hour?: number | null;
+  credits_today?: number | null;
+  projected_monthly?: number | null;
+  cost_per_call?: number | null;
 }
 
 export interface Sport {
@@ -26,6 +31,7 @@ export interface Book {
   key: string;
   title: string;
   sharp: boolean;
+  book_type?: BookType;
 }
 
 export interface Cell {
@@ -91,7 +97,7 @@ export interface EvOpportunity {
   book: string;
   book_title: string;
   book_type: BookType;
-  /** present for DFS books */
+  /** DFS breakeven note / "Exchange fees not included" */
   price_note?: string | null;
   offered_american: number;
   offered_decimal: number;
@@ -99,7 +105,8 @@ export interface EvOpportunity {
   fair_american: number;
   fair_prob: number;
   ev_pct: number;
-  kelly_pct: number;
+  /** quarter Kelly %; null for DFS pick'em */
+  kelly_pct: number | null;
   reference_books: string[];
   reference_count: number;
   sharp_reference: boolean;

@@ -1,4 +1,5 @@
 import { bookMap } from '../state/meta';
+import type { BookType } from '../types';
 
 // Text abbreviations + our own palette hues. No logos.
 const KNOWN: Record<string, [string, number]> = {
@@ -55,6 +56,9 @@ export function bookHue(key: string): number {
 }
 export function bookTitle(key: string): string {
   return bookMap().get(key)?.title ?? key;
+}
+export function bookType(key: string): BookType {
+  return bookMap().get(key)?.book_type ?? 'sportsbook';
 }
 
 export function BookChip(props: { book: string; size?: 'sm' | 'md' }) {

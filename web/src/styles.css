@@ -1332,3 +1332,19 @@ td.stale {
   position: sticky;
   top: 44px;
 }
+.h-bk {
+  flex-direction: column;
+  gap: 1px;
+}
+.btype-tag {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+.btype-dfs {
+  color: #f0abfc;
+}
+.btype-exchange {
+  color: #93c5fd;
+}

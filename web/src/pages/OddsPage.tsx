@@ -8,7 +8,7 @@ import { MARKET_LABEL, dayOffset, fmtOdds, fmtPct, fmtPoint, fmtSignedPct, fmtSt
 import { setUpdatedAt } from '../state/conn';
 import { defaultSport } from '../state/meta';
 import { hiddenSet, oddsFormat } from '../state/settings';
-import { BookChip, bookTitle } from '../components/BookChip';
+import { BookChip, bookTitle, bookType } from '../components/BookChip';
 import { BookPicker } from '../components/BookPicker';
 import { Seg } from '../components/Seg';
 import { EmptyState, SkeletonRows } from '../components/States';
@@ -192,6 +192,9 @@ export default function OddsPage() {
                       {(b) => (
                         <div class="c-bk h-bk" title={bookTitle(b)}>
                           <BookChip book={b} size="md" />
+                          <Show when={bookType(b) !== 'sportsbook'}>
+                            <span class={`btype-tag btype-${bookType(b)}`}>{bookType(b) === 'dfs' ? 'DFS' : 'EX'}</span>
+                          </Show>
                         </div>
                       )}
                     </For>

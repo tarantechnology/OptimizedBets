@@ -21,8 +21,9 @@ export default function ArbPage() {
     on(
       () => true,
       () => {
-        // The contract defines no arb stream; poll the pre-rendered endpoint.
         const stop = createLiveFeed<Arb[]>({
+          stream: '/api/stream?arbs=1',
+          event: 'arbs',
           poll: '/api/arbs?sport=all',
           pollMs: 5000,
           onData: (d) => {
@@ -72,7 +73,7 @@ export default function ArbPage() {
           </Show>
         }
       >
-        <Show when={rows().length > 0} fallback={<EmptyState title="No arbitrage right now"><p class="muted">Arbs are rare and short-lived — this list refreshes every 5s.</p></EmptyState>}>
+        <Show when={rows().length > 0} fallback={<EmptyState title="No arbitrage right now"><p class="muted">Arbs are rare and short-lived — this list updates live.</p></EmptyState>}>
           <div class="arb-list">
             <For each={rows()}>{(a) => <ArbCard a={a} />}</For>
           </div>
@@ -86,11 +87,9 @@ function ArbCard(p: { a: Row }) {
   const [custom, setCustom] = createSignal<number | null>(null);
   const total = () => custom() ?? arbStake();
   const start = createMemo(() => fmtStart(p.a.commence_time));
-  // Contract says stake_pct is a percent; tolerate fractions (sum ≈ 1) too.
-  const scale = createMemo(() => (p.a.legs.reduce((s, l) => s + l.stake_pct, 0) <= 1.01 ? 1 : 100));
   const legs = createMemo(() =>
     p.a.legs.map((l) => {
-      const stake = (total() * l.stake_pct) / scale();
+      const stake = (total() * l.stake_pct) / 100; // stake_pct is a percent (contract)
       return { l, stake, ret: stake * americanToDecimal(l.american) };
     }),
   );
@@ -133,7 +132,7 @@ function ArbCard(p: { a: Row }) {
                 <td><span class="book-cell"><BookChip book={x.l.book} /> {bookTitle(x.l.book)}</span></td>
                 <td class="num ln">{x.l.point === null ? '—' : fmtPoint(x.l.point, p.a.market, x.l.outcome)}</td>
                 <td class="num px">{fmtOdds(x.l.american, oddsFormat())}</td>
-                <td class="num">{((x.l.stake_pct * 100) / scale()).toFixed(2)}%</td>
+                <td class="num">{x.l.stake_pct.toFixed(2)}%</td>
                 <td class="num strong">{fmtMoney(x.stake)}</td>
                 <td class="num">{fmtMoney(x.ret)}</td>
               </tr>

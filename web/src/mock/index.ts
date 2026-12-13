@@ -149,8 +149,12 @@ export async function mockFetch(path: string): Promise<unknown> {
       const env = evEnvelope(Number(q.get('min_ev') ?? 0));
       const book = q.get('book');
       const market = q.get('market');
+      const bt = q.get('book_type');
       env.opportunities = filterSport(env.opportunities, q.get('sport')).filter(
-        (r) => (!book || r.book === book) && (!market || market === 'all' || r.market === market),
+        (r) =>
+          (!book || r.book === book) &&
+          (!bt || r.book_type === bt) &&
+          (!market || market === 'all' || (market === 'props' ? r.market.startsWith('player_') : r.market === market)),
       );
       env.count = env.opportunities.length;
       return env;
@@ -178,7 +182,12 @@ export function mockStream(url: string): StreamLike {
       return;
     }
     onOpen?.();
-    if (u.searchParams.get('ev') === '1') {
+    if (u.searchParams.get('arbs') === '1') {
+      const f = () => emit('arbs', deriveArbs(screens.values()));
+      f();
+      evListeners.add(f);
+      unsub = () => evListeners.delete(f);
+    } else if (u.searchParams.get('ev') === '1') {
       const f = () => emit('ev', evEnvelope());
       f();
       evListeners.add(f);

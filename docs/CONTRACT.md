@@ -293,3 +293,31 @@ books = 1 region; empty responses are free.
 * `/api/stream?arbs=1` → event `arbs` with the /api/arbs payload on each poll.
 * `bet` for h2h = outcome name ("Boston Celtics", "Draw").
 * `/api/ev` also accepts `book_type` and `market=props` (= all player_* markets) query params.
+
+## Budget mode (free plan first — the user scales plans up gradually: free → 20K → 100K → 5M)
+* `POLL_INTERVAL_SECS=0` (and `LIVE_POLL_INTERVAL_SECS=0`) = **manual mode**: no automatic
+  upstream calls at all, not even at startup (free /sports and /events calls are OK).
+* `POST /api/refresh?sport={key|all}&props={0|1}` triggers one upstream scan. Response:
+  `{ "ok": bool, "credits_spent": int, "credits_today": int, "daily_budget": int|null,
+     "skipped_reason": string|null }`. With props=1, prop calls are made only for events
+  starting within PROPS_LOOKAHEAD_HOURS, cheapest first is irrelevant — order by soonest start.
+  Before each upstream call, compute its maximum cost; if it would exceed the remaining
+  budget, skip it and report `skipped_reason`.
+* `DAILY_CREDIT_BUDGET`, `MONTHLY_CREDIT_BUDGET` (empty = unlimited): HARD stop — the
+  server never makes an upstream paid call that could exceed either. Credit usage persists
+  across restarts (store with the snapshot). Also stop if `x-requests-remaining` < max cost.
+  Applies to automatic polling too.
+* `SNAPSHOT_PATH` (default data/snapshot.json): after every successful scan, write the raw
+  events + credit ledger; load it at startup so restarts never need a re-fetch. Screens
+  render from it immediately (with stale age visible). ev-scan with --source live also
+  respects the budget and writes the snapshot.
+* Stale filter in manual mode: ODDS_STALE_SECS is measured against the scan time, not
+  "now" (otherwise a 1-hour-old manual scan shows nothing). Each EV row's odds_timestamp
+  makes age visible; envelope gets `scan_age_secs`.
+* `/api/health` gains `mode`: "manual"|"auto", `daily_budget`, `monthly_budget`,
+  `credits_month`, `last_scan`.
+* UI: when mode=manual, the top bar shows a prominent "Scan now" button with an estimated
+  cost ("~3 credits"; "+ props ~N") and "Today: X / 16 credits", disabled when over budget,
+  and "Last scan 12m ago". Estimate from `GET /api/refresh/estimate?sport=&props=` →
+  `{ "main_credits": int, "props_credits": int, "events_in_window": int }` (free to compute
+  using cached /events).

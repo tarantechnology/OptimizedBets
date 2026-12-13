@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { makeCell, probToAmerican, recomputeEvent, scanEv } from './derive.ts';
+import { BOOK_TYPES, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive.ts';
 import type { Book, Health, Market, OddsEvent, OddsScreen, Outcome, Sport } from '../types';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -276,7 +276,9 @@ for (const def of SPORTS) {
 
 const health: Health = {
   ok: true, provider: 'mock', requests_remaining: 480, requests_used: 20, last_poll: generatedAt, sports_tracked: SPORTS.length,
+  credits_last_hour: 36, credits_today: 212, projected_monthly: 7800, cost_per_call: 6,
 };
+for (const b of BOOKS) b.book_type = BOOK_TYPES[b.key] ?? 'sportsbook';
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'screens.json'), JSON.stringify({ generated_at: generatedAt, screens }));
