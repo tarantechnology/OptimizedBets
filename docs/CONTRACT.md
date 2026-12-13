@@ -283,3 +283,13 @@ books = 1 region; empty responses are free.
   `ev_pct = (fair_prob / DFS_BREAKEVEN_PROB - 1) * 100` and set
   `offered_implied_prob = DFS_BREAKEVEN_PROB`, offered_american = prob_to_american(it);
   `price_note` states the breakeven used. Kelly for DFS = null.
+
+## Additions after frontend review
+* `/api/books` items gain `book_type`: "sportsbook"|"exchange"|"dfs".
+* `/api/health` gains `credits_last_hour`, `credits_today`, `projected_monthly` (ints|null)
+  and `cost_per_call` (int).
+* `kelly_pct` is `number|null` (null for dfs). For exchanges, `price_note` =
+  "Exchange fees not included".
+* `/api/stream?arbs=1` → event `arbs` with the /api/arbs payload on each poll.
+* `bet` for h2h = outcome name ("Boston Celtics", "Draw").
+* `/api/ev` also accepts `book_type` and `market=props` (= all player_* markets) query params.
