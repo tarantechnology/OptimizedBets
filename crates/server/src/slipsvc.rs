@@ -318,4 +318,49 @@ mod tests {
         // only the top 3 legs of event A were candidates
         assert!(uses.keys().filter(|k| k.starts_with('a')).all(|k| ["a0", "a1", "a2"].contains(k)), "{uses:?}");
     }
+
+    #[test]
+    fn exclude_live_drops_started_event_legs() {
+        use crate::model::{RawBook, RawMarket, RawOutcome};
+        use chrono::{Duration, TimeZone};
+        let now = Utc.with_ymd_and_hms(2026, 12, 13, 20, 0, 0).unwrap();
+        let fetched = now - Duration::minutes(1); // fetched while live: not stale
+        let pb = |key: &str, player: &str, o: i32, u: i32| RawBook {
+            key: key.into(),
+            title: key.into(),
+            last_update: fetched,
+            markets: vec![RawMarket {
+                fetched_at: Some(fetched),
+                ..RawMarket::new(
+                    "player_points",
+                    vec![
+                        RawOutcome { description: Some(player.into()), ..RawOutcome::new("Over", o, Some(20.5)) },
+                        RawOutcome { description: Some(player.into()), ..RawOutcome::new("Under", u, Some(20.5)) },
+                    ],
+                )
+            }],
+        };
+        let ev = |id: &str, start: i64, player: &str| RawEvent {
+            id: id.into(),
+            sport_key: "basketball_nba".into(),
+            sport_title: "NBA".into(),
+            commence_time: now + Duration::minutes(start),
+            home_team: format!("H{id}"),
+            away_team: format!("A{id}"),
+            books: vec![
+                pb("draftkings", player, -200, 160),
+                pb("fanduel", player, -200, 160),
+                pb("underdog", player, -122, -122),
+            ],
+        };
+        let events = [ev("live", -10, "P1"), ev("pre", 60, "P2")];
+        let rules = vec![SlipRule { book: "underdog".into(), legs: 2, payouts: vec![(2, 3.0)] }];
+        let sc = SlipConfig { min_slip_ev_pct: f64::NEG_INFINITY, allow_thin_reference: true, ..SlipConfig::default() };
+        let allow_live = EvConfig { exclude_live: false, ..EvConfig::default() };
+        let r = build_report(events.iter(), &allow_live, &rules, &sc, now);
+        assert!(!r.slips.is_empty(), "both games usable when live is allowed");
+        assert!(r.slips.iter().all(|sl| sl.legs.iter().any(|l| l.player.as_deref() == Some("P1"))));
+        let r = build_report(events.iter(), &EvConfig::default(), &rules, &sc, now);
+        assert!(r.slips.is_empty(), "started event's legs dropped under EXCLUDE_LIVE");
+    }
 }

@@ -172,6 +172,7 @@ pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String],
                             .all_quotes(&line, slot)
                             .into_iter()
                             .map(|(q, stale)| {
+                                let stale = stale || ctx.ev.is_excluded_live(ev, ctx.now);
                                 let dec = odds_math::american_to_decimal(q.american);
                                 let ev_pct = if push || stale {
                                     None
@@ -259,7 +260,10 @@ fn build_event(
                 .filter(|b| b.key == *bk)
                 .find_map(|b| b.markets.iter().find(|m| m.key == market).map(|m| (b, m)))?;
             let lu = m.last_update.unwrap_or(b.last_update);
-            Some((*bk, lu, m, ev::quote_stale(ev, lu, m, ctx.ev.stale_secs, ctx.now)))
+            // EXCLUDE_LIVE: started events still show prices, but every cell
+            // is treated as unusable (no EV / best / arb).
+            let dead = ctx.ev.is_excluded_live(ev, ctx.now) || ev::quote_stale(ev, lu, m, ctx.ev.stale_secs, ctx.now);
+            Some((*bk, lu, m, dead))
         })
         .collect();
     if mkts.is_empty() {
@@ -338,6 +342,9 @@ fn build_event(
     if let Some(idx) = &idx {
         for (i, oc) in cells.iter_mut().enumerate() {
             for (bk, cell) in oc.iter_mut() {
+                if cell.stale {
+                    continue;
+                }
                 let Some(line) = idx.line_of(i, cell.point) else { continue };
                 if ctx.ev.exclude_push_lines && idx.is_push_line(&line) {
                     continue;
@@ -537,7 +544,10 @@ mod tests {
     }
 
     fn with_ctx<R>(f: impl FnOnce(&ScreenCtx) -> R) -> R {
-        let ev = EvConfig::default();
+        with_cfg(EvConfig::default(), f)
+    }
+
+    fn with_cfg<R>(ev: EvConfig, f: impl FnOnce(&ScreenCtx) -> R) -> R {
         let order = BookOrder::new(&[]);
         let ctx = ScreenCtx { ev: &ev, order: &order, now: t0() };
         f(&ctx)
@@ -720,7 +730,14 @@ mod tests {
         let s = with_ctx(|ctx| build_screen(ctx, "basketball_nba", "h2h", &[mk(20)]));
         assert!(find_arbs(&s).is_empty(), "pregame quotes on a started game");
         assert!(s.events[0].outcomes.iter().all(|o| o.best.is_none() && o.cells.iter().all(|(_, c)| c.stale)));
+        let live_ok = || EvConfig { exclude_live: false, ..EvConfig::default() };
+        let s = with_cfg(live_ok(), |ctx| build_screen(ctx, "basketball_nba", "h2h", &[mk(1)]));
+        assert_eq!(find_arbs(&s).len(), 1, "quotes fetched while live are fine when live bets are allowed");
+        // EXCLUDE_LIVE (default): prices still shown, but no best / EV / arb
         let s = with_ctx(|ctx| build_screen(ctx, "basketball_nba", "h2h", &[mk(1)]));
-        assert_eq!(find_arbs(&s).len(), 1, "quotes fetched while live are fine");
+        assert!(find_arbs(&s).is_empty());
+        let outs = &s.events[0].outcomes;
+        assert!(outs.iter().all(|o| o.best.is_none() && o.ev_pct.is_none() && !o.cells.is_empty()));
+        assert!(outs.iter().all(|o| o.cells.iter().all(|(_, c)| c.ev_pct.is_none())));
     }
 }

@@ -33,6 +33,9 @@ pub struct EvConfig {
     pub recommended_ref_books: usize,
     pub stale_secs: i64,
     pub exclude_push_lines: bool,
+    /// EXCLUDE_LIVE: events with `commence_time <= now` produce no EV rows,
+    /// slip legs, arbs, best prices or per-cell EV (no live bets).
+    pub exclude_live: bool,
     pub sharp_books: Vec<String>,
     pub sharp_weight: f64,
     /// Output allowlist (empty = all books, with `target_filter_configured: false`).
@@ -57,6 +60,7 @@ impl Default for EvConfig {
             recommended_ref_books: 4,
             stale_secs: 300,
             exclude_push_lines: true,
+            exclude_live: true,
             sharp_books: ["pinnacle", "circasports", "betonlineag", "lowvig", "betcris"]
                 .map(String::from)
                 .to_vec(),
@@ -96,6 +100,11 @@ impl EvConfig {
             Some(m) => m == market,
         }
     }
+    /// EXCLUDE_LIVE and the event has started.
+    pub fn is_excluded_live(&self, ev: &RawEvent, now: DateTime<Utc>) -> bool {
+        self.exclude_live && ev.commence_time <= now
+    }
+
     pub fn params(&self) -> EvParams {
         EvParams {
             min_ev_pct: self.min_ev_pct,
@@ -103,6 +112,7 @@ impl EvConfig {
             recommended_ref_books: self.recommended_ref_books,
             stale_secs: self.stale_secs,
             exclude_push_lines: self.exclude_push_lines,
+            exclude_live: self.exclude_live,
             sharp_books: self.sharp_books.clone(),
             sharp_weight: self.sharp_weight,
             target_books: self.target_books.clone(),
@@ -147,6 +157,7 @@ pub struct EvParams {
     pub recommended_ref_books: usize,
     pub stale_secs: i64,
     pub exclude_push_lines: bool,
+    pub exclude_live: bool,
     pub sharp_books: Vec<String>,
     pub sharp_weight: f64,
     pub target_books: Vec<String>,
@@ -578,6 +589,9 @@ pub fn scan_opportunities<'a>(
         if cfg.sport.as_deref().is_some_and(|s| s != "all" && s != ev.sport_key) {
             continue;
         }
+        if cfg.is_excluded_live(ev, now) {
+            continue; // no live bets
+        }
         let mut markets: Vec<&str> =
             ev.books.iter().flat_map(|b| b.markets.iter().map(|m| m.key.as_str())).collect();
         markets.sort_unstable();
@@ -802,13 +816,14 @@ pub fn to_txt(r: &EvReport) -> String {
     let p = &r.params;
     let _ = writeln!(
         out,
-        "# OptimizedBets +EV  generated_at={}  count={}  min_ev_pct={}  min_ref_books={}  stale_secs={}  exclude_push_lines={}  target_books={}",
+        "# OptimizedBets +EV  generated_at={}  count={}  min_ev_pct={}  min_ref_books={}  stale_secs={}  exclude_push_lines={}  exclude_live={}  target_books={}",
         ts(&r.generated_at),
         r.count,
         p.min_ev_pct,
         p.min_ref_books,
         p.stale_secs,
         p.exclude_push_lines,
+        p.exclude_live,
         if p.target_filter_configured { p.target_books.join(",") } else { "ALL (EV_TARGET_BOOKS not configured)".into() }
     );
     let _ = writeln!(
@@ -1031,9 +1046,13 @@ mod tests {
         };
         // fetched 20 min ago (pregame), game started 10 min ago: dead lines
         assert_eq!(scan(&[mk(now() - Duration::minutes(20))], &cfg(), now()).count, 0);
-        // fetched 1 min ago (while live): fine
-        let r = scan(&[mk(now() - Duration::minutes(1))], &cfg(), now());
+        let live_ok = EvConfig { exclude_live: false, ..cfg() };
+        assert_eq!(scan(&[mk(now() - Duration::minutes(20))], &live_ok, now()).count, 0);
+        // fetched 1 min ago (while live): fine when live bets are allowed...
+        let r = scan(&[mk(now() - Duration::minutes(1))], &live_ok, now());
         assert!(find(&r, "draftkings", "Away").is_some_and(|o| o.live));
+        // ...but EXCLUDE_LIVE (default) drops every started event
+        assert_eq!(scan(&[mk(now() - Duration::minutes(1))], &cfg(), now()).count, 0);
     }
 
     #[test]

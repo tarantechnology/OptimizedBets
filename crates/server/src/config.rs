@@ -44,6 +44,8 @@ pub struct Config {
     pub sharp_weight: f64,
     pub odds_stale_secs: i64,
     pub ev_exclude_push_lines: bool,
+    /// EXCLUDE_LIVE (default true): never surface bets on started events.
+    pub exclude_live: bool,
     // player props
     /// `PROP_MARKETS` (fallback for sports without a per-sport list).
     pub prop_markets: Vec<String>,
@@ -202,6 +204,7 @@ impl Config {
             sharp_weight: parse_num("SHARP_WEIGHT", 3.0)?,
             odds_stale_secs: parse_num("ODDS_STALE_SECS", 300)?,
             ev_exclude_push_lines: parse_bool("EV_EXCLUDE_PUSH_LINES", true)?,
+            exclude_live: parse_bool("EXCLUDE_LIVE", true)?,
             sport_prop_markets: HashMap::new(),
             prop_markets: var("PROP_MARKETS").map(|s| list(&s)).unwrap_or_default(),
             props_tiers: PropTiers {
@@ -242,6 +245,7 @@ impl Config {
             recommended_ref_books: self.ev_recommended_ref_books,
             stale_secs: self.odds_stale_secs,
             exclude_push_lines: self.ev_exclude_push_lines,
+            exclude_live: self.exclude_live,
             sharp_books: self.sharp_books.clone(),
             sharp_weight: self.sharp_weight,
             target_books: self.ev_target_books.clone(),
