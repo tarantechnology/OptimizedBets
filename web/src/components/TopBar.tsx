@@ -57,7 +57,7 @@ export function TopBar() {
             Credits <b>{health()?.credits_last_hour ?? '—'}</b>/hr · <b>{health()?.credits_today ?? '—'}</b> today · ~<b>{health()?.projected_monthly?.toLocaleString() ?? '—'}</b>/mo
           </span>
         </Show>
-        <Show when={health()?.requests_remaining != null}>
+        <Show when={!manual() && health()?.requests_remaining != null}>
           <span class="tb-meta" title={`API requests used: ${health()?.requests_used ?? '?'}`}>
             Remaining <b>{health()!.requests_remaining}</b>
           </span>

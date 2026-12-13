@@ -152,6 +152,21 @@ function filterSport<T extends { sport: string }>(rows: T[], sport: string | nul
   return !sport || sport === 'all' ? rows : rows.filter((r) => r.sport === sport);
 }
 
+// scheduled auto-scans (local wall-clock times), ?mockscan=none hides the schedule
+const SCAN_TIMES = new URLSearchParams(location.search).get('mockscan') === 'none' ? [] : ['10:00', '14:00', '18:30'];
+function nextScanIso(): string | null {
+  if (!SCAN_TIMES.length) return null;
+  const now = new Date();
+  for (let day = 0; day < 2; day++) {
+    for (const t of SCAN_TIMES) {
+      const [h, m] = t.split(':').map(Number);
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, h, m);
+      if (d.getTime() > now.getTime()) return d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+    }
+  }
+  return null;
+}
+
 export async function mockFetch(path: string): Promise<unknown> {
   await sleep(flag('mockslow') ? 2000 : 60 + Math.random() * 120);
   if (flag('mockapi') === 'fail') throw new Error('Mock API failure (mockapi=fail)');
@@ -170,6 +185,8 @@ export async function mockFetch(path: string): Promise<unknown> {
         credits_today: creditsToday,
         credits_month: creditsMonth,
         last_scan: new Date(lastScanMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        scan_times: SCAN_TIMES,
+        next_scan: nextScanIso(),
       } satisfies Health;
     case '/api/slips': {
       const env = slipsEnvelope();

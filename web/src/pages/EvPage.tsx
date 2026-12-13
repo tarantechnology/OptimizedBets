@@ -4,7 +4,8 @@ import type { BookType, EvEnvelope, EvOpportunity, EvParams } from '../types';
 import { route, setParams } from '../lib/router';
 import { createLiveFeed } from '../lib/live';
 import { flash } from '../lib/flash';
-import { americanToDecimal, fmtAgo, fmtOdds, fmtPct, fmtSignedPct, fmtStart } from '../lib/format';
+import { americanToDecimal, fmtAgo, fmtOdds, fmtPct, fmtSignedPct, fmtStart, shortEvent } from '../lib/format';
+import { BetLink } from '../components/BetLink';
 import { now, setUpdatedAt } from '../state/conn';
 import { sports } from '../state/meta';
 import { minEv, oddsFormat, setMinEv } from '../state/settings';
@@ -296,6 +297,8 @@ function EvTr(p: { r: EvOpportunity }) {
       data-fair-prob={p.r.fair_prob}
       data-thin-reference={p.r.insufficient_reference ? 'true' : 'false'}
       data-sharp-reference={p.r.sharp_reference ? 'true' : 'false'}
+      data-link={p.r.link ?? undefined}
+      data-link-kind={p.r.link_kind ?? undefined}
     >
       <td class="num col-ev ev-cell" style={{ '--t': tint() }}>{fmtSignedPct(p.r.ev_pct)}</td>
       <th scope="row" class="col-bet">
@@ -303,7 +306,9 @@ function EvTr(p: { r: EvOpportunity }) {
         <div class="cell-sub">{p.r.market_label}</div>
       </th>
       <td class="col-event">
-        <div class="cell-main" title={p.r.event}>{p.r.event}</div>
+        <div class="cell-main" title={p.r.event}>
+          {p.r.home_team && p.r.away_team ? shortEvent(p.r.away_team, p.r.home_team) : p.r.event}
+        </div>
         <div class="cell-sub">
           {p.r.sport_title || p.r.sport} ·{' '}
           <Show when={p.r.live} fallback={<>{start().day} {start().time}</>}>
@@ -319,8 +324,13 @@ function EvTr(p: { r: EvOpportunity }) {
             <span class={`pill pill-${p.r.book_type}`}>{BOOK_TYPE_LABEL[p.r.book_type]}</span>
           </Show>
         </div>
-        <Show when={bookNote(p.r)}>
-          <div class="cell-sub" title={p.r.price_note ?? undefined}>{bookNote(p.r)}</div>
+        <Show when={bookNote(p.r) || p.r.link}>
+          <div class="cell-sub book-sub">
+            <Show when={bookNote(p.r)}>
+              <span title={p.r.price_note ?? undefined}>{bookNote(p.r)}</span>
+            </Show>
+            <BetLink link={p.r.link} kind={p.r.link_kind} book={p.r.book_title || bookTitle(p.r.book)} label={p.r.bet} />
+          </div>
         </Show>
       </td>
       <td class="num cell-flash" ref={oddsEl}>

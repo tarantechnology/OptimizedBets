@@ -8,5 +8,11 @@
   "credits_last_hour": 36,
   "credits_today": 212,
   "projected_monthly": 7800,
-  "cost_per_call": 6
+  "cost_per_call": 6,
+  "next_scan": "2026-12-14T02:30:00Z",
+  "scan_times": [
+    "10:00",
+    "14:00",
+    "18:30"
+  ]
 }

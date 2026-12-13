@@ -192,7 +192,7 @@ a {
   height: 52px;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   padding: 0 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -795,12 +795,12 @@ select:focus,
   letter-spacing: 0.04em;
   color: var(--muted);
   text-align: left;
-  padding: 9px 10px;
+  padding: 9px 8px;
   white-space: nowrap;
 }
 .dtable td,
 .dtable tbody th {
-  padding: 4px 10px;
+  padding: 4px 8px;
   line-height: 1.3;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
@@ -898,10 +898,10 @@ td.px,
 }
 .ev-table tbody th.col-bet .cell-main {
   font-weight: 600;
-  max-width: 300px;
+  max-width: 280px;
 }
 .ev-table .col-event .cell-main {
-  max-width: 172px;
+  max-width: 190px;
 }
 .ev-table .col-book .cell-main {
   display: flex;
@@ -1646,4 +1646,53 @@ td.ln,
     position: static;
     box-shadow: none;
   }
+}
+
+/* ---------- outbound bet links ---------- */
+.bet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(62, 207, 142, 0.35);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.bet-link:hover {
+  background: var(--green-bg);
+  border-color: var(--green);
+  color: var(--green-strong);
+}
+.book-sub .bet-link {
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10.5px;
+}
+.book-sub span + .bet-link {
+  margin-left: 4px;
+}
+.slip-link {
+  margin-left: auto;
+}
+.leg-line .bet-link {
+  margin-left: auto;
+  height: 18px;
+  font-size: 10.5px;
+}
+.slip-link .bet-link {
+  height: 22px;
+  padding: 0 9px;
+  background: var(--green);
+  border-color: var(--green);
+  color: #06140d;
+}
+.slip-link .bet-link:hover {
+  background: var(--green-strong);
+  color: #06140d;
 }

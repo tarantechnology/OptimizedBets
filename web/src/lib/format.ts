@@ -60,3 +60,13 @@ export function fmtAgo(sec: number): string {
   if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
   return `${Math.floor(sec / 3600)}h ago`;
 }
+
+const MULTI_NICK = ['Trail Blazers', 'Red Sox', 'White Sox', 'Blue Jays', 'Maple Leafs', 'Blue Jackets', 'Golden Knights', 'Red Wings', 'Wild Card'];
+/** "Los Angeles Clippers" -> "Clippers"; "Portland Trail Blazers" -> "Trail Blazers". */
+export function teamNick(team: string): string {
+  const m = MULTI_NICK.find((n) => team.endsWith(` ${n}`));
+  if (m) return m;
+  const parts = team.trim().split(/\s+/);
+  return parts.length > 1 ? parts[parts.length - 1] : team;
+}
+export const shortEvent = (away: string, home: string) => `${teamNick(away)} @ ${teamNick(home)}`;

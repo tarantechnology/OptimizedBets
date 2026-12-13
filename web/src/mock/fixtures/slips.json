@@ -45,6 +45,8 @@
    "hit_prob_all": 0.4426,
    "expected_return_multiple": 1.33,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -57,7 +59,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -70,7 +74,9 @@
      "fair_prob": 0.6468,
      "fair_american": -183,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -82,6 +88,8 @@
    "hit_prob_all": 0.4394,
    "expected_return_multiple": 1.32,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-05-50jk%7Cplayer_rebounds%7CChet%20Holmgren%20Over%7C4.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -94,7 +102,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Chet Holmgren Over 4.5 Rebounds",
@@ -107,7 +117,9 @@
      "fair_prob": 0.6421,
      "fair_american": -179,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AChet%20Holmgren%3AOver%3A4.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -119,6 +131,8 @@
    "hit_prob_all": 0.4298,
    "expected_return_multiple": 1.29,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-03-c5n8%7Cplayer_rebounds%7CStephen%20Curry%20Over%7C8.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -131,7 +145,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Stephen Curry Over 8.5 Rebounds",
@@ -144,7 +160,9 @@
      "fair_prob": 0.6281,
      "fair_american": -169,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-03-c5n8%3Aplayer_rebounds%3AStephen%20Curry%3AOver%3A8.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -156,6 +174,8 @@
    "hit_prob_all": 0.4247,
    "expected_return_multiple": 1.27,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nfl-05-cho6%7Cplayer_pass_attempts%7CTua%20Tagovailoa%20Under%7C35.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -168,7 +188,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Tua Tagovailoa Under 35.5 Pass Attempts",
@@ -181,7 +203,9 @@
      "fair_prob": 0.6207,
      "fair_american": -164,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3ATua%20Tagovailoa%3AUnder%3A35.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -193,6 +217,8 @@
    "hit_prob_all": 0.4222,
    "expected_return_multiple": 1.27,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-03-c5n8%7Cplayer_points%7CDevin%20Booker%20Under%7C8.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -205,7 +231,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Devin Booker Under 8.5 Points",
@@ -218,7 +246,9 @@
      "fair_prob": 0.617,
      "fair_american": -161,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-03-c5n8%3Aplayer_points%3ADevin%20Booker%3AUnder%3A8.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -230,6 +260,8 @@
    "hit_prob_all": 0.4206,
    "expected_return_multiple": 1.26,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-05-50jk%7Cplayer_points%7CShai%20Gilgeous-Alexander%20Over%7C18.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -242,7 +274,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Shai Gilgeous-Alexander Over 18.5 Points",
@@ -255,7 +289,9 @@
      "fair_prob": 0.6146,
      "fair_american": -159,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-05-50jk%3Aplayer_points%3AShai%20Gilgeous-Alexander%3AOver%3A18.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -267,6 +303,8 @@
    "hit_prob_all": 0.4193,
    "expected_return_multiple": 1.26,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-05-50jk%7Cplayer_rebounds%7CKyrie%20Irving%20Under%7C8.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -279,7 +317,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Kyrie Irving Under 8.5 Rebounds",
@@ -292,7 +332,9 @@
      "fair_prob": 0.6128,
      "fair_american": -158,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AKyrie%20Irving%3AUnder%3A8.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -304,6 +346,8 @@
    "hit_prob_all": 0.4164,
    "expected_return_multiple": 1.25,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cunderdog,nba-05-50jk%7Cplayer_assists%7CLuka%20Doncic%20Under%7C5.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -316,7 +360,9 @@
      "fair_prob": 0.6843,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Luka Doncic Under 5.5 Assists",
@@ -329,7 +375,9 @@
      "fair_prob": 0.6085,
      "fair_american": -155,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-05-50jk%3Aplayer_assists%3ALuka%20Doncic%3AUnder%3A5.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -341,6 +389,8 @@
    "hit_prob_all": 0.4153,
    "expected_return_multiple": 1.25,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cunderdog,nba-05-50jk%7Cplayer_rebounds%7CChet%20Holmgren%20Over%7C4.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -353,7 +403,9 @@
      "fair_prob": 0.6468,
      "fair_american": -183,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Chet Holmgren Over 4.5 Rebounds",
@@ -366,7 +418,9 @@
      "fair_prob": 0.6421,
      "fair_american": -179,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AChet%20Holmgren%3AOver%3A4.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -378,6 +432,8 @@
    "hit_prob_all": 0.4136,
    "expected_return_multiple": 1.24,
    "breakeven_leg_prob": 0.5774,
+   "link": "https://underdog.example.com/betslip?add=nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cunderdog,nfl-04-a6ii%7Cplayer_pass_yds%7CJoe%20Burrow%20Under%7C262.5%7Cunderdog",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -390,7 +446,9 @@
      "fair_prob": 0.6468,
      "fair_american": -183,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Joe Burrow Under 262.5 Pass Yds",
@@ -403,7 +461,9 @@
      "fair_prob": 0.6395,
      "fair_american": -177,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://underdog.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_yds%3AJoe%20Burrow%3AUnder%3A262.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -415,6 +475,8 @@
    "hit_prob_all": 0.2889,
    "expected_return_multiple": 1.44,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nfl-05-cho6%7Cplayer_pass_attempts%7CJordan%20Love%20Under%7C28.5%7Cprizepicks,nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -427,7 +489,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jordan Love Under 28.5 Pass Attempts",
@@ -440,7 +504,9 @@
      "fair_prob": 0.6548,
      "fair_american": -190,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3AJordan%20Love%3AUnder%3A28.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -453,7 +519,9 @@
      "fair_prob": 0.6442,
      "fair_american": -181,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -465,6 +533,8 @@
    "hit_prob_all": 0.2878,
    "expected_return_multiple": 1.44,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nfl-05-cho6%7Cplayer_pass_attempts%7CJordan%20Love%20Under%7C28.5%7Cprizepicks,nba-05-50jk%7Cplayer_rebounds%7CChet%20Holmgren%20Over%7C4.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -477,7 +547,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jordan Love Under 28.5 Pass Attempts",
@@ -490,7 +562,9 @@
      "fair_prob": 0.6548,
      "fair_american": -190,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3AJordan%20Love%3AUnder%3A28.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Chet Holmgren Over 4.5 Rebounds",
@@ -503,7 +577,9 @@
      "fair_prob": 0.6416,
      "fair_american": -179,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AChet%20Holmgren%3AOver%3A4.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -515,6 +591,8 @@
    "hit_prob_all": 0.2831,
    "expected_return_multiple": 1.42,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cprizepicks,nba-05-50jk%7Cplayer_rebounds%7CChet%20Holmgren%20Over%7C4.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -527,7 +605,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -540,7 +620,9 @@
      "fair_prob": 0.6442,
      "fair_american": -181,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Chet Holmgren Over 4.5 Rebounds",
@@ -553,7 +635,9 @@
      "fair_prob": 0.6416,
      "fair_american": -179,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AChet%20Holmgren%3AOver%3A4.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -565,6 +649,8 @@
    "hit_prob_all": 0.282,
    "expected_return_multiple": 1.41,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nfl-05-cho6%7Cplayer_pass_attempts%7CJordan%20Love%20Under%7C28.5%7Cprizepicks,nba-03-c5n8%7Cplayer_rebounds%7CStephen%20Curry%20Over%7C8.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -577,7 +663,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jordan Love Under 28.5 Pass Attempts",
@@ -590,7 +678,9 @@
      "fair_prob": 0.6548,
      "fair_american": -190,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3AJordan%20Love%3AUnder%3A28.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Stephen Curry Over 8.5 Rebounds",
@@ -603,7 +693,9 @@
      "fair_prob": 0.6286,
      "fair_american": -169,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-03-c5n8%3Aplayer_rebounds%3AStephen%20Curry%3AOver%3A8.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -615,6 +707,8 @@
    "hit_prob_all": 0.2774,
    "expected_return_multiple": 1.39,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cprizepicks,nba-03-c5n8%7Cplayer_rebounds%7CStephen%20Curry%20Over%7C8.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -627,7 +721,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -640,7 +736,9 @@
      "fair_prob": 0.6442,
      "fair_american": -181,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Stephen Curry Over 8.5 Rebounds",
@@ -653,7 +751,9 @@
      "fair_prob": 0.6286,
      "fair_american": -169,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-03-c5n8%3Aplayer_rebounds%3AStephen%20Curry%3AOver%3A8.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -665,6 +765,8 @@
    "hit_prob_all": 0.2763,
    "expected_return_multiple": 1.38,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nba-05-50jk%7Cplayer_rebounds%7CChet%20Holmgren%20Over%7C4.5%7Cprizepicks,nba-03-c5n8%7Cplayer_rebounds%7CStephen%20Curry%20Over%7C8.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -677,7 +779,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Chet Holmgren Over 4.5 Rebounds",
@@ -690,7 +794,9 @@
      "fair_prob": 0.6416,
      "fair_american": -179,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AChet%20Holmgren%3AOver%3A4.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Stephen Curry Over 8.5 Rebounds",
@@ -703,7 +809,9 @@
      "fair_prob": 0.6286,
      "fair_american": -169,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-03-c5n8%3Aplayer_rebounds%3AStephen%20Curry%3AOver%3A8.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -715,6 +823,8 @@
    "hit_prob_all": 0.2756,
    "expected_return_multiple": 1.38,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nfl-05-cho6%7Cplayer_pass_attempts%7CJordan%20Love%20Under%7C28.5%7Cprizepicks,nba-05-50jk%7Cplayer_points%7CKyrie%20Irving%20Under%7C16.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -727,7 +837,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jordan Love Under 28.5 Pass Attempts",
@@ -740,7 +852,9 @@
      "fair_prob": 0.6548,
      "fair_american": -190,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3AJordan%20Love%3AUnder%3A28.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Kyrie Irving Under 16.5 Points",
@@ -753,7 +867,9 @@
      "fair_prob": 0.6144,
      "fair_american": -159,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-05-50jk%3Aplayer_points%3AKyrie%20Irving%3AUnder%3A16.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -765,6 +881,8 @@
    "hit_prob_all": 0.2711,
    "expected_return_multiple": 1.36,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cprizepicks,nba-05-50jk%7Cplayer_points%7CKyrie%20Irving%20Under%7C16.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -777,7 +895,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -790,7 +910,9 @@
      "fair_prob": 0.6442,
      "fair_american": -181,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Kyrie Irving Under 16.5 Points",
@@ -803,7 +925,9 @@
      "fair_prob": 0.6144,
      "fair_american": -159,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-05-50jk%3Aplayer_points%3AKyrie%20Irving%3AUnder%3A16.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -815,6 +939,8 @@
    "hit_prob_all": 0.2706,
    "expected_return_multiple": 1.35,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%7Cplayer_pass_attempts%7CJordan%20Love%20Under%7C28.5%7Cprizepicks,nba-04-co4d%7Cplayer_rebounds%7CJalen%20Brunson%20Over%7C5.5%7Cprizepicks,nba-05-50jk%7Cplayer_rebounds%7CChet%20Holmgren%20Over%7C4.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Jordan Love Under 28.5 Pass Attempts",
@@ -827,7 +953,9 @@
      "fair_prob": 0.6548,
      "fair_american": -190,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3AJordan%20Love%3AUnder%3A28.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -840,7 +968,9 @@
      "fair_prob": 0.6442,
      "fair_american": -181,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-04-co4d%3Aplayer_rebounds%3AJalen%20Brunson%3AOver%3A5.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Chet Holmgren Over 4.5 Rebounds",
@@ -853,7 +983,9 @@
      "fair_prob": 0.6416,
      "fair_american": -179,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nba-05-50jk%3Aplayer_rebounds%3AChet%20Holmgren%3AOver%3A4.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -865,6 +997,8 @@
    "hit_prob_all": 0.2685,
    "expected_return_multiple": 1.34,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%7Cplayer_pass_attempts%7CJoe%20Burrow%20Under%7C32.5%7Cprizepicks,nfl-05-cho6%7Cplayer_pass_attempts%7CJordan%20Love%20Under%7C28.5%7Cprizepicks,nfl-03-4imm%7Cplayer_pass_yds%7CJared%20Goff%20Over%7C270.5%7Cprizepicks",
+   "link_kind": "betslip",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -877,7 +1011,9 @@
      "fair_prob": 0.685,
      "fair_american": -218,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-04-a6ii%3Aplayer_pass_attempts%3AJoe%20Burrow%3AUnder%3A32.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jordan Love Under 28.5 Pass Attempts",
@@ -890,7 +1026,9 @@
      "fair_prob": 0.6548,
      "fair_american": -190,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-05-cho6%3Aplayer_pass_attempts%3AJordan%20Love%3AUnder%3A28.5",
+     "link_kind": "betslip"
     },
     {
      "bet": "Jared Goff Over 270.5 Pass Yds",
@@ -903,7 +1041,9 @@
      "fair_prob": 0.5987,
      "fair_american": -149,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://prizepicks.example.com/betslip?add=nfl-03-4imm%3Aplayer_pass_yds%3AJared%20Goff%3AOver%3A270.5",
+     "link_kind": "betslip"
     }
    ]
   },
@@ -915,6 +1055,8 @@
    "hit_prob_all": 0.2872,
    "expected_return_multiple": 1.44,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -927,7 +1069,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Evan Mobley Over 1.5 Assists",
@@ -940,7 +1084,9 @@
      "fair_prob": 0.6496,
      "fair_american": -185,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -953,7 +1099,9 @@
      "fair_prob": 0.6454,
      "fair_american": -182,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -965,6 +1113,8 @@
    "hit_prob_all": 0.2757,
    "expected_return_multiple": 1.38,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -977,7 +1127,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Evan Mobley Over 1.5 Assists",
@@ -990,7 +1142,9 @@
      "fair_prob": 0.6496,
      "fair_american": -185,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Tua Tagovailoa Under 35.5 Pass Attempts",
@@ -1003,7 +1157,9 @@
      "fair_prob": 0.6196,
      "fair_american": -163,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1015,6 +1171,8 @@
    "hit_prob_all": 0.2739,
    "expected_return_multiple": 1.37,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1027,7 +1185,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -1040,7 +1200,9 @@
      "fair_prob": 0.6454,
      "fair_american": -182,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Tua Tagovailoa Under 35.5 Pass Attempts",
@@ -1053,7 +1215,9 @@
      "fair_prob": 0.6196,
      "fair_american": -163,
      "reference_count": 8,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1065,6 +1229,8 @@
    "hit_prob_all": 0.2721,
    "expected_return_multiple": 1.36,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1077,7 +1243,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Evan Mobley Over 1.5 Assists",
@@ -1090,7 +1258,9 @@
      "fair_prob": 0.6496,
      "fair_american": -185,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Kyrie Irving Under 16.5 Points",
@@ -1103,7 +1273,9 @@
      "fair_prob": 0.6116,
      "fair_american": -157,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1115,6 +1287,8 @@
    "hit_prob_all": 0.2721,
    "expected_return_multiple": 1.36,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1127,7 +1301,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Evan Mobley Over 1.5 Assists",
@@ -1140,7 +1316,9 @@
      "fair_prob": 0.6496,
      "fair_american": -185,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Kyrie Irving Under 8.5 Rebounds",
@@ -1153,7 +1331,9 @@
      "fair_prob": 0.6116,
      "fair_american": -157,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1165,6 +1345,8 @@
    "hit_prob_all": 0.2704,
    "expected_return_multiple": 1.35,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1177,7 +1359,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -1190,7 +1374,9 @@
      "fair_prob": 0.6454,
      "fair_american": -182,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Kyrie Irving Under 16.5 Points",
@@ -1203,7 +1389,9 @@
      "fair_prob": 0.6116,
      "fair_american": -157,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1215,6 +1403,8 @@
    "hit_prob_all": 0.2704,
    "expected_return_multiple": 1.35,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1227,7 +1417,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -1240,7 +1432,9 @@
      "fair_prob": 0.6454,
      "fair_american": -182,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Kyrie Irving Under 8.5 Rebounds",
@@ -1253,7 +1447,9 @@
      "fair_prob": 0.6116,
      "fair_american": -157,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1265,6 +1461,8 @@
    "hit_prob_all": 0.2653,
    "expected_return_multiple": 1.33,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1277,7 +1475,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Evan Mobley Over 1.5 Assists",
@@ -1290,7 +1490,9 @@
      "fair_prob": 0.6496,
      "fair_american": -185,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Anthony Davis Under 4.5 Rebounds",
@@ -1303,7 +1505,9 @@
      "fair_prob": 0.5961,
      "fair_american": -148,
      "reference_count": 6,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1315,6 +1519,8 @@
    "hit_prob_all": 0.2635,
    "expected_return_multiple": 1.32,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1327,7 +1533,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Jalen Brunson Over 5.5 Rebounds",
@@ -1340,7 +1548,9 @@
      "fair_prob": 0.6454,
      "fair_american": -182,
      "reference_count": 11,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Anthony Davis Under 4.5 Rebounds",
@@ -1353,7 +1563,9 @@
      "fair_prob": 0.5961,
      "fair_american": -148,
      "reference_count": 6,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   },
@@ -1365,6 +1577,8 @@
    "hit_prob_all": 0.2612,
    "expected_return_multiple": 1.31,
    "breakeven_leg_prob": 0.5848,
+   "link": "https://pick6.example.com/app",
+   "link_kind": "app",
    "legs": [
     {
      "bet": "Joe Burrow Under 32.5 Pass Attempts",
@@ -1377,7 +1591,9 @@
      "fair_prob": 0.685,
      "fair_american": -217,
      "reference_count": 10,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Evan Mobley Over 1.5 Assists",
@@ -1390,7 +1606,9 @@
      "fair_prob": 0.6496,
      "fair_american": -185,
      "reference_count": 7,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     },
     {
      "bet": "Karl-Anthony Towns Over 23.5 Points",
@@ -1403,7 +1621,9 @@
      "fair_prob": 0.5869,
      "fair_american": -142,
      "reference_count": 9,
-     "sharp_reference": true
+     "sharp_reference": true,
+     "link": "https://pick6.example.com/app",
+     "link_kind": "app"
     }
    ]
   }

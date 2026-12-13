@@ -7,6 +7,7 @@ import { now, setUpdatedAt } from '../state/conn';
 import { BookChip, bookTitle } from '../components/BookChip';
 import { EmptyState, SkeletonRows } from '../components/States';
 import { STALE_SCAN_SECS } from '../components/ScanControl';
+import { BetLink } from '../components/BetLink';
 
 type Keyed = Slip & { id: string };
 const slipId = (s: Slip) => `${s.book}|${s.legs.map((l) => l.bet).join('|')}`;
@@ -137,6 +138,8 @@ function SlipCard(p: { s: Keyed; rank: number }) {
       data-ev-pct={p.s.ev_pct}
       data-hit-prob={p.s.hit_prob_all}
       data-legs={p.s.legs.map((l) => l.bet).join(' | ')}
+      data-link={p.s.link ?? undefined}
+      data-link-kind={p.s.link_kind ?? undefined}
     >
       <article aria-label={`${p.s.book_title} ${p.s.entry_type}, EV ${fmtSignedPct(p.s.ev_pct)}`}>
         <header class="slip-head">
@@ -144,19 +147,23 @@ function SlipCard(p: { s: Keyed; rank: number }) {
           <span class="slip-ev" classList={{ neg: p.s.ev_pct < 0 }}>EV {fmtSignedPct(p.s.ev_pct)}</span>
           <span class="slip-stat">All legs hit <b>{fmtPct(p.s.hit_prob_all, 1)}</b></span>
           <span class="slip-stat">Expected return <b>{p.s.expected_return_multiple.toFixed(2)}x</b></span>
+          <span class="slip-link">
+            <BetLink link={p.s.link} kind={p.s.link_kind} book={p.s.book_title || bookTitle(p.s.book)} label={`${p.s.entry_type} entry`} />
+          </span>
         </header>
         <ol class="slip-legs">
           <For each={p.s.legs}>
             {(l) => {
               const st = fmtStart(l.commence_time);
               return (
-                <li class="slip-leg" data-bet={l.bet} data-player={l.player ?? undefined} data-fair-prob={l.fair_prob} data-market={l.market}>
+                <li class="slip-leg" data-bet={l.bet} data-player={l.player ?? undefined} data-fair-prob={l.fair_prob} data-market={l.market} data-link={l.link ?? undefined}>
                   <div class="leg-line">
                     <span class="leg-bet">{l.bet}</span>
                     <span class="leg-meta">
                       fair {fmtPct(l.fair_prob, 1)} ({fmtAmerican(l.fair_american)}) · {l.reference_count} refs
                       <Show when={l.sharp_reference}> · Sharp</Show>
                     </span>
+                    <BetLink link={l.link} kind={l.link_kind} book={p.s.book_title || bookTitle(p.s.book)} label={l.bet} />
                   </div>
                   <div class="leg-event">
                     {l.event} · {st.day} {st.time}

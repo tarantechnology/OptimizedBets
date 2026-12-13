@@ -24,7 +24,13 @@ export interface Health {
   monthly_budget?: number | null;
   credits_month?: number | null;
   last_scan?: string | null;
+  /** next scheduled auto-scan (RFC3339) or null */
+  next_scan?: string | null;
+  /** configured daily auto-scan times, e.g. ["10:00", "18:30"] */
+  scan_times?: string[];
 }
+
+export type LinkKind = 'betslip' | 'market' | 'event' | 'app';
 
 export interface RefreshResult {
   ok: boolean;
@@ -119,6 +125,9 @@ export interface EvOpportunity {
   book_type: BookType;
   /** DFS breakeven note / "Exchange fees not included" */
   price_note?: string | null;
+  /** outbound deep link to place the bet */
+  link?: string | null;
+  link_kind?: LinkKind | null;
   offered_american: number;
   offered_decimal: number;
   offered_implied_prob: number;
@@ -197,6 +206,8 @@ export interface SlipLeg {
   fair_american: number;
   reference_count: number;
   sharp_reference: boolean;
+  link?: string | null;
+  link_kind?: LinkKind | null;
 }
 
 export interface Slip {
@@ -207,6 +218,8 @@ export interface Slip {
   hit_prob_all: number;
   expected_return_multiple: number;
   breakeven_leg_prob: number;
+  link?: string | null;
+  link_kind?: LinkKind | null;
   legs: SlipLeg[];
 }
 

@@ -2,7 +2,7 @@
 // fair/ev) plus /api/ev and /api/arbs from raw cells. Mirrors CONTRACT.md rules.
 // Self-contained (type-only imports) so gen-fixtures.ts can run under
 // `node --experimental-strip-types`.
-import type { Arb, BookType, Cell, Slip, SlipRule, SlipsEnvelope, EvEnvelope, EvOpportunity, Market, OddsEvent, OddsScreen, Outcome, PriceRef } from '../types';
+import type { Arb, BookType, LinkKind, Cell, Slip, SlipRule, SlipsEnvelope, EvEnvelope, EvOpportunity, Market, OddsEvent, OddsScreen, Outcome, PriceRef } from '../types';
 
 export const SHARP_BOOKS = new Set(['pinnacle', 'circasports', 'betonlineag', 'lowvig', 'betcris']);
 
@@ -96,6 +96,18 @@ export const dfsPriceNote = (book: string) => {
     : `DFS pick'em: EV vs ${be}% breakeven; real payout depends on entry multiplier`;
 };
 export const EXCHANGE_PRICE_NOTE = 'Exchange fees not included';
+
+// ---------- mock outbound links (placeholder hosts; the real server supplies real deep links) ----------
+const BETSLIP_BOOKS = new Set(['draftkings', 'fanduel', 'betmgm', 'underdog', 'prizepicks']);
+const APP_ONLY_BOOKS = new Set(['dabble', 'parlayplay', 'betr_us_dfs', 'pick6']);
+export function mockLink(book: string, bt: string, eventId: string, selection: string): { link: string | null; link_kind: LinkKind | null } {
+  if (book === 'fliff') return { link: null, link_kind: null };
+  const base = `https://${book.replace(/_/g, '-')}.example.com`;
+  if (APP_ONLY_BOOKS.has(book)) return { link: `${base}/app`, link_kind: 'app' };
+  if (BETSLIP_BOOKS.has(book)) return { link: `${base}/betslip?add=${encodeURIComponent(selection)}`, link_kind: 'betslip' };
+  if (bt === 'exchange') return { link: `${base}/markets/${encodeURIComponent(eventId)}`, link_kind: 'market' };
+  return { link: `${base}/event/${encodeURIComponent(eventId)}`, link_kind: 'event' };
+}
 const isOver = (name: string) => name === 'Over' || / Over /.test(name);
 
 export interface PropMeta { player: string; stat: string; key: string; side: string; point: number }
@@ -316,6 +328,7 @@ export function scanEv(screens: Iterable<OddsScreen>, o: ScanOpts = {}): EvEnvel
               book_title: o.bookTitles?.get(b) ?? b,
               book_type: bt,
               price_note: bt === 'dfs' ? dfsPriceNote(b) : bt === 'exchange' ? EXCHANGE_PRICE_NOTE : null,
+              ...mockLink(b, bt, ev.id, `${ev.id}:${mkey}:${prop ? `${prop.player}:` : ''}${outcome}:${c.point ?? ''}`),
               offered_american: offAm,
               offered_decimal: round2(dfs ? 1 / be : c.decimal),
               offered_implied_prob: dfs ? be : Math.round((1 / c.decimal) * 1e4) / 1e4,
@@ -415,6 +428,13 @@ export function deriveArbs(screens: Iterable<OddsScreen>): Arb[] {
 }
 
 // ---------- DFS slip builder ----------
+function slipLink(book: string, legs: EvOpportunity[]): { link: string | null; link_kind: LinkKind | null } {
+  const first = legs[0];
+  if (!first?.link) return { link: null, link_kind: null };
+  if (first.link_kind !== 'betslip') return { link: first.link, link_kind: first.link_kind ?? 'app' };
+  const base = `https://${book.replace(/_/g, '-')}.example.com`;
+  return { link: `${base}/betslip?add=${legs.map((l) => encodeURIComponent(l.id)).join(',')}`, link_kind: 'betslip' };
+}
 export function buildSlips(env: EvEnvelope, bookTitles?: Map<string, string>, opts = { maxCandidates: 15, topN: 10, minEv: 0 }): SlipsEnvelope {
   const slips: Slip[] = [];
   for (const rule of SLIP_RULES) {
@@ -437,10 +457,12 @@ export function buildSlips(env: EvEnvelope, bookTitles?: Map<string, string>, op
           hit_prob_all: Math.round(all * 1e4) / 1e4,
           expected_return_multiple: round2(ev / 100 + 1),
           breakeven_leg_prob: rule.breakeven_leg_prob,
+          ...slipLink(rule.book, chosen),
           legs: chosen.map((c) => ({
             bet: c.bet, player: c.player, market: c.market, point: c.point, outcome: c.outcome, event: c.event,
             commence_time: c.commence_time, fair_prob: c.fair_prob, fair_american: c.fair_american,
             reference_count: c.reference_count, sharp_reference: c.sharp_reference,
+            link: c.link ?? null, link_kind: c.link_kind ?? null,
           })),
         });
         return;

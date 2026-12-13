@@ -46,6 +46,15 @@ export function ScanControl() {
     if (m !== null && cm + c > m) return `Over monthly budget: needs ~${c}, ${Math.max(0, m - cm)} left this month`;
     return null;
   });
+  const nextScan = () => {
+    const ns = health()?.next_scan;
+    if (!ns) return null;
+    const d = new Date(ns);
+    if (Number.isNaN(d.getTime())) return null;
+    const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const sameDay = d.toDateString() === new Date().toDateString();
+    return sameDay ? t : `${d.toLocaleDateString([], { weekday: 'short' })} ${t}`;
+  };
   const scanAge = () => {
     const ls = health()?.last_scan;
     return ls ? Math.max(0, Math.round((now() - Date.parse(ls)) / 1000)) : null;
@@ -101,12 +110,17 @@ export function ScanControl() {
       <Show when={blockReason()}>
         <span class="scan-block" id="scan-block-reason" title={blockReason()!}>{blockShort()}</span>
       </Show>
-      <span class="scan-meta" title="Credits used today / daily budget">
+      <span class="scan-meta" title={`Credits used today / daily budget${health()?.requests_remaining != null ? ` · upstream requests remaining: ${health()!.requests_remaining}` : ''}`}>
         Today <b id="credits-today">{today()}</b>/{daily() ?? '∞'}
       </span>
       <span class="scan-meta" classList={{ 'scan-stale': (scanAge() ?? 0) > STALE_SCAN_SECS }} id="last-scan">
         Scanned {scanAge() === null ? 'never' : fmtAgo(scanAge()!)}
       </span>
+      <Show when={nextScan()}>
+        <span class="scan-meta" id="next-scan" data-next-scan={health()?.next_scan ?? undefined} title={health()?.scan_times?.length ? `Auto-scan times: ${health()!.scan_times!.join(', ')}` : 'Next scheduled auto-scan'}>
+          Next auto-scan <b>{nextScan()}</b>
+        </span>
+      </Show>
     </div>
   );
 }
