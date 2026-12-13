@@ -1,0 +1,396 @@
+//! HTTP routes. Handlers never serialise: they return pre-rendered `Bytes`.
+
+use std::convert::Infallible;
+use std::path::Path;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::extract::{Query, State};
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::Router;
+use bytes::Bytes;
+use serde::Deserialize;
+use tokio::sync::broadcast::{self, error::RecvError};
+use tokio_stream::{Stream, StreamExt};
+use tower_http::compression::CompressionLayer;
+use tower_http::cors::CorsLayer;
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
+
+use crate::ev::{self, EvConfig};
+use crate::config::Config;
+use crate::provider::Provider;
+use crate::refresh;
+use crate::store::{Store, ALL};
+
+/// Shared handler state. Derefs to the `Store` for the read-only handlers.
+pub struct AppCtx {
+    pub store: Arc<Store>,
+    pub provider: Arc<Provider>,
+    pub cfg: Arc<Config>,
+}
+
+impl std::ops::Deref for AppCtx {
+    type Target = Store;
+    fn deref(&self) -> &Store {
+        &self.store
+    }
+}
+
+type AppState = Arc<AppCtx>;
+
+pub fn router(store: AppState, web_dist: &Path) -> Router {
+    let api = Router::new()
+        .route("/api/health", get(health))
+        .route("/api/sports", get(sports))
+        .route("/api/books", get(books))
+        .route("/api/odds", get(odds))
+        .route("/api/ev", get(ev_json))
+        .route("/api/ev.csv", get(ev_csv))
+        .route("/api/ev.txt", get(ev_txt))
+        .route("/api/raw", get(raw))
+        .route("/api/slips", get(slips_json))
+        .route("/api/slips.txt", get(slips_txt))
+        .route("/api/arbs", get(arbs))
+        .route("/api/stream", get(stream))
+        .route("/api/refresh", post(refresh))
+        .route("/api/refresh/estimate", get(refresh_estimate))
+        .route("/api/{*rest}", get(api_not_found))
+        .with_state(store);
+
+    let index = web_dist.join("index.html");
+    let app = if index.is_file() {
+        api.fallback_service(ServeDir::new(web_dist).fallback(ServeFile::new(index)))
+    } else {
+        tracing::warn!(dir = %web_dist.display(), "WEB_DIST has no index.html; serving placeholder page");
+        api.fallback(no_web_build)
+    };
+
+    app.layer(CompressionLayer::new().br(true).gzip(true))
+        .layer(CorsLayer::permissive())
+        .layer(TraceLayer::new_for_http())
+}
+
+// ---------------------------------------------------------------------------
+// helpers
+// ---------------------------------------------------------------------------
+
+fn json_resp(bytes: Bytes) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("application/json")),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+fn error(status: StatusCode, body: &'static [u8]) -> Response {
+    (status, [(header::CONTENT_TYPE, HeaderValue::from_static("application/json"))], Bytes::from_static(body))
+        .into_response()
+}
+
+fn unknown_sport() -> Response {
+    error(StatusCode::NOT_FOUND, br#"{"error":"unknown sport"}"#)
+}
+
+fn unknown_market() -> Response {
+    error(StatusCode::NOT_FOUND, br#"{"error":"unknown market"}"#)
+}
+
+/// Optional query string values; empty strings count as missing.
+fn opt(v: &Option<String>) -> Option<&str> {
+    v.as_deref().map(str::trim).filter(|s| !s.is_empty())
+}
+
+// ---------------------------------------------------------------------------
+// handlers
+// ---------------------------------------------------------------------------
+
+async fn health(State(s): State<AppState>) -> Response {
+    json_resp(s.health())
+}
+
+async fn sports(State(s): State<AppState>) -> Response {
+    json_resp(s.sports())
+}
+
+async fn books(State(s): State<AppState>) -> Response {
+    json_resp(s.books())
+}
+
+#[derive(Deserialize)]
+struct OddsQuery {
+    sport: Option<String>,
+    market: Option<String>,
+}
+
+async fn odds(State(s): State<AppState>, Query(q): Query<OddsQuery>) -> Response {
+    let Some(sport) = opt(&q.sport) else {
+        return error(StatusCode::BAD_REQUEST, br#"{"error":"missing sport"}"#);
+    };
+    let market = opt(&q.market).unwrap_or("h2h");
+    if !s.has_sport(sport) {
+        return unknown_sport();
+    }
+    match s.screen(sport, market) {
+        Some(slot) => json_resp(slot.load()),
+        None => unknown_market(),
+    }
+}
+
+#[derive(Deserialize)]
+struct ListQuery {
+    sport: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct EvQuery {
+    sport: Option<String>,
+    min_ev: Option<String>,
+    book: Option<String>,
+    book_type: Option<String>,
+    market: Option<String>,
+}
+
+#[derive(Clone, Copy)]
+enum EvFormat {
+    Json,
+    Csv,
+    Txt,
+}
+
+fn with_type(ct: &'static str, bytes: Bytes) -> Response {
+    (
+        [(header::CONTENT_TYPE, HeaderValue::from_static(ct)), (header::CACHE_CONTROL, HeaderValue::from_static("no-cache"))],
+        bytes,
+    )
+        .into_response()
+}
+
+fn ev_response(s: &Store, q: &EvQuery, fmt: EvFormat) -> Response {
+    let sport = opt(&q.sport).filter(|v| *v != ALL);
+    let market = opt(&q.market);
+    let book = opt(&q.book);
+    let btype = opt(&q.book_type);
+    let min_ev = match opt(&q.min_ev).map(str::parse::<f64>) {
+        None => None,
+        Some(Ok(v)) if v.is_finite() => Some(v),
+        Some(_) => return error(StatusCode::BAD_REQUEST, br#"{"error":"invalid min_ev"}"#),
+    };
+    if sport.is_some_and(|sp| !s.has_sport(sp)) {
+        return unknown_sport();
+    }
+    let base = s.ev_config();
+    // Manual mode computes on request so generated_at/scan_age_secs are live.
+    let is_default = !s.is_manual()
+        && sport.is_none() && market.is_none() && book.is_none() && btype.is_none() && min_ev.is_none_or(|m| m == base.min_ev_pct);
+    let body = if is_default {
+        let r = s.ev_default();
+        match fmt {
+            EvFormat::Json => r.json.clone(),
+            EvFormat::Csv => r.csv.clone(),
+            EvFormat::Txt => r.txt.clone(),
+        }
+    } else {
+        let cfg = EvConfig {
+            min_ev_pct: min_ev.unwrap_or(base.min_ev_pct),
+            sport: sport.map(str::to_string),
+            market: market.map(str::to_string),
+            book: book.map(str::to_string),
+            book_type: btype.map(str::to_string),
+            ..base.clone()
+        };
+        let r = s.ev_query(&cfg);
+        match fmt {
+            EvFormat::Json => Bytes::from(ev::to_json(&r)),
+            EvFormat::Csv => Bytes::from(ev::to_csv(&r)),
+            EvFormat::Txt => Bytes::from(ev::to_txt(&r)),
+        }
+    };
+    match fmt {
+        EvFormat::Json => json_resp(body),
+        EvFormat::Csv => with_type("text/csv; charset=utf-8", body),
+        EvFormat::Txt => with_type("text/plain; charset=utf-8", body),
+    }
+}
+
+async fn ev_json(State(s): State<AppState>, Query(q): Query<EvQuery>) -> Response {
+    ev_response(&s, &q, EvFormat::Json)
+}
+
+async fn ev_csv(State(s): State<AppState>, Query(q): Query<EvQuery>) -> Response {
+    ev_response(&s, &q, EvFormat::Csv)
+}
+
+async fn ev_txt(State(s): State<AppState>, Query(q): Query<EvQuery>) -> Response {
+    ev_response(&s, &q, EvFormat::Txt)
+}
+
+async fn raw(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
+    match s.raw(opt(&q.sport).unwrap_or(ALL)) {
+        Some(b) => json_resp(b),
+        None => unknown_sport(),
+    }
+}
+
+async fn arbs(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
+    match s.arbs(opt(&q.sport).unwrap_or(ALL)) {
+        Some(b) => json_resp(b),
+        None => unknown_sport(),
+    }
+}
+
+#[derive(Deserialize)]
+struct SlipsQuery {
+    book: Option<String>,
+}
+
+async fn slips_json(State(s): State<AppState>, Query(q): Query<SlipsQuery>) -> Response {
+    json_resp(s.slips(opt(&q.book), false))
+}
+
+async fn slips_txt(State(s): State<AppState>, Query(q): Query<SlipsQuery>) -> Response {
+    with_type("text/plain; charset=utf-8", s.slips(opt(&q.book), true))
+}
+
+#[derive(Deserialize)]
+struct RefreshQuery {
+    sport: Option<String>,
+    props: Option<String>,
+}
+
+fn refresh_targets(s: &AppCtx, q: &RefreshQuery) -> Result<(Vec<String>, bool), Response> {
+    let sports = match opt(&q.sport).filter(|v| *v != ALL) {
+        Some(sp) if s.has_sport(sp) => vec![sp.to_string()],
+        Some(_) => return Err(unknown_sport()),
+        None => s.cfg.sports.clone(),
+    };
+    Ok((sports, matches!(opt(&q.props), Some("1" | "true" | "yes"))))
+}
+
+/// `POST /api/refresh?sport=&props=` — one budget-guarded upstream scan.
+async fn refresh(State(s): State<AppState>, Query(q): Query<RefreshQuery>) -> Response {
+    let (sports, props) = match refresh_targets(&s, &q) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let out = refresh::refresh(&s.cfg, &s.provider, &s.store, &sports, props).await;
+    json_resp(Bytes::from(serde_json::to_vec(&out).unwrap_or_default()))
+}
+
+/// `GET /api/refresh/estimate?sport=&props=` — max credits a refresh would use.
+async fn refresh_estimate(State(s): State<AppState>, Query(q): Query<RefreshQuery>) -> Response {
+    let (sports, props) = match refresh_targets(&s, &q) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let est = refresh::estimate(&s.cfg, &s.provider, &s.store, &sports, props).await;
+    json_resp(Bytes::from(serde_json::to_vec(&est).unwrap_or_default()))
+}
+
+async fn api_not_found() -> Response {
+    error(StatusCode::NOT_FOUND, br#"{"error":"not found"}"#)
+}
+
+async fn no_web_build() -> Response {
+    Html(
+        "<!doctype html><meta charset=utf-8><title>OptimizedBets</title>\
+         <body style=\"font-family:system-ui;background:#0b0f14;color:#e6edf3;padding:3rem\">\
+         <h1>OptimizedBets API is running</h1>\
+         <p>The web UI has not been built. Run <code>cd web &amp;&amp; npm install &amp;&amp; npm run build</code> \
+         (or set <code>WEB_DIST</code>), then restart the server.</p>\
+         <p>API: <a style=color:#58a6ff href=/api/health>/api/health</a></p></body>",
+    )
+    .into_response()
+}
+
+// ---------------------------------------------------------------------------
+// SSE
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct StreamQuery {
+    sport: Option<String>,
+    market: Option<String>,
+    ev: Option<String>,
+    arbs: Option<String>,
+    slips: Option<String>,
+}
+
+type EventStream = Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>>;
+
+fn sse_event(name: &'static str, b: &Bytes) -> Result<Event, Infallible> {
+    // Payloads are compact serde_json output: valid UTF-8, no raw newlines.
+    Ok(Event::default().event(name).data(std::str::from_utf8(b).unwrap_or("null")))
+}
+
+/// Initial snapshot, then every broadcast; on lag, resend the latest snapshot.
+fn channel_stream<F>(name: &'static str, mut rx: broadcast::Receiver<Bytes>, latest: F) -> EventStream
+where
+    F: Fn() -> Bytes + Send + 'static,
+{
+    Box::pin(async_stream::stream! {
+        yield sse_event(name, &latest());
+        loop {
+            match rx.recv().await {
+                Ok(b) => yield sse_event(name, &b),
+                Err(RecvError::Lagged(_)) => yield sse_event(name, &latest()),
+                Err(RecvError::Closed) => break,
+            }
+        }
+    })
+}
+
+async fn stream(State(s): State<AppState>, Query(q): Query<StreamQuery>) -> Response {
+    let want_ev = matches!(opt(&q.ev), Some("1" | "true" | "yes"));
+    let want_arbs = matches!(opt(&q.arbs), Some("1" | "true" | "yes"));
+    let want_slips = matches!(opt(&q.slips), Some("1" | "true" | "yes"));
+    let mut streams: Vec<EventStream> = Vec::new();
+
+    if let Some(sport) = opt(&q.sport) {
+        let market = opt(&q.market).unwrap_or("h2h").to_string();
+        if !s.has_sport(sport) {
+            return unknown_sport();
+        }
+        let Some(slot) = s.screen(sport, &market) else { return unknown_market() };
+        let rx = slot.tx.subscribe();
+        let (st, sport) = (Arc::clone(&s), sport.to_string());
+        streams.push(channel_stream("odds", rx, move || {
+            st.screen(&sport, &market).map(|sl| sl.load()).unwrap_or_default()
+        }));
+    }
+    if want_ev {
+        let st = Arc::clone(&s);
+        streams.push(channel_stream("ev", s.ev_tx.subscribe(), move || st.ev_default().json.clone()));
+    }
+
+    if want_arbs {
+        let st = Arc::clone(&s);
+        streams.push(channel_stream("arbs", s.arbs_tx.subscribe(), move || st.arbs(ALL).unwrap_or_default()));
+    }
+
+    if want_slips {
+        let st = Arc::clone(&s);
+        streams.push(channel_stream("slips", s.slips_tx.subscribe(), move || st.slips_default()));
+    }
+
+    let Some(mut merged) = streams.pop() else {
+        return error(StatusCode::BAD_REQUEST, br#"{"error":"specify sport (and market), ev=1, arbs=1 or slips=1"}"#);
+    };
+    while let Some(next) = streams.pop() {
+        merged = Box::pin(merged.merge(next));
+    }
+
+    let mut resp = Sse::new(merged)
+        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("keep-alive"))
+        .into_response();
+    // disable proxy buffering (nginx) so updates arrive immediately
+    resp.headers_mut().insert("x-accel-buffering", HeaderValue::from_static("no"));
+    resp
+}

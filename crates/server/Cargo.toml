@@ -5,3 +5,23 @@ edition = "2021"
 
 [dependencies]
 odds-math = { path = "../odds-math" }
+slips = { path = "../slips" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal", "net"] }
+axum = "0.8"
+tower-http = { version = "0.6", features = ["compression-br", "compression-gzip", "fs", "cors", "trace"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+arc-swap = "1"
+dashmap = "6"
+bytes = "1"
+tokio-stream = { version = "0.1", features = ["sync"] }
+async-stream = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dotenvy = "0.15"
+anyhow = "1"
+thiserror = "2"
+rand = { version = "0.9", features = ["small_rng"] }
