@@ -65,36 +65,33 @@ export default function SlipsPage() {
 
   return (
     <div class="page table-page" id="slips-page">
-      <div class="ev-header">
-        <div class="ev-title-row">
+      <header class="page-head">
+        <div class="page-head-row">
           <h1 class="page-title" id="slips-title">DFS Slips</h1>
-          <p class="method" id="slips-methodology">
-            Pick'em entries built from DFS props with sharp-weighted no-vig fair odds. Legs from different games and players; legs assumed independent.
-          </p>
           <Show when={scanAge() !== null}>
             <span class="scan-age" classList={{ 'scan-stale': scanAge()! > STALE_SCAN_SECS }} id="slips-scan-age">
               Odds scanned {fmtAgo(scanAge()!)}
             </span>
           </Show>
           <nav class="export" aria-label="Export slips">
-            Export:{' '}
-            <a id="slips-export-txt" href={`/api/slips.txt${book() !== 'all' ? `?book=${encodeURIComponent(book())}` : ''}`} target="_blank" rel="noopener">TXT</a> ·{' '}
+            <span class="muted">Export</span>
+            <a id="slips-export-txt" href={`/api/slips.txt${book() !== 'all' ? `?book=${encodeURIComponent(book())}` : ''}`} target="_blank" rel="noopener">TXT</a>
             <a id="slips-export-json" href={`/api/slips${book() !== 'all' ? `?book=${encodeURIComponent(book())}` : ''}`} target="_blank" rel="noopener">JSON</a>
           </nav>
         </div>
-        <div class="banner-warn" role="note" id="slips-payout-note">
-          ⚠ Payout multipliers vary by state/promo — verify in the app before entering.
-        </div>
-      </div>
-      <div class="toolbar" role="search" aria-label="Filter DFS slips">
-        <label class="select">
-          Platform
+        <p class="method" id="slips-methodology">
+          Pick'em entries built from DFS props using sharp-weighted no-vig fair odds. Legs come from different games and players and are assumed independent.
+        </p>
+      </header>
+      <div class="filters" role="search" aria-label="Filter DFS slips">
+        <label class="ctl">
+          <span class="ctl-label">Platform</span>
           <select id="slips-book" aria-label="DFS platform" value={book()} onChange={(e) => setBook(e.currentTarget.value)}>
             <option value="all">All platforms</option>
             <For each={st.rules ?? []}>{(r) => <option value={r.book}>{bookTitle(r.book)}</option>}</For>
           </select>
         </label>
-        <span class="muted count" id="slips-count" aria-live="polite">{st.slips.length} slips</span>
+        <span class="count" id="slips-count" aria-live="polite"><b>{st.slips.length}</b> slips</span>
       </div>
       <Show
         when={st.rules}
@@ -108,9 +105,14 @@ export default function SlipsPage() {
           <For each={sections()}>
             {(sec) => (
               <section class="slip-section" aria-labelledby={`slips-h-${sec.rule.book}`} data-book={sec.rule.book} id={`slips-${sec.rule.book}`}>
-                <h2 class="slip-rule" id={`slips-h-${sec.rule.book}`}>
-                  <BookChip book={sec.rule.book} size="md" /> {ruleLine(sec.rule)}
-                </h2>
+                <div class="slip-section-head">
+                  <h2 class="slip-rule" id={`slips-h-${sec.rule.book}`}>
+                    <BookChip book={sec.rule.book} size="md" /> {ruleLine(sec.rule)}
+                  </h2>
+                  <p class="slip-payout-note" id={`slips-payout-note-${sec.rule.book}`}>
+                    ⚠ Payout multipliers vary by state/promo — verify in the app before entering.
+                  </p>
+                </div>
                 <Show when={sec.slips.length > 0} fallback={<p class="muted slip-none">No slips with EV ≥ 0% on this platform right now.</p>}>
                   <ol class="slip-list">
                     <For each={sec.slips}>{(s, i) => <SlipCard s={s} rank={i() + 1} />}</For>
@@ -140,10 +142,8 @@ function SlipCard(p: { s: Keyed; rank: number }) {
         <header class="slip-head">
           <span class="slip-rank">#{p.rank}</span>
           <span class="slip-ev" classList={{ neg: p.s.ev_pct < 0 }}>EV {fmtSignedPct(p.s.ev_pct)}</span>
-          <span class="slip-type">{p.s.book_title} · {p.s.entry_type}</span>
-          <span class="slip-stat">All legs hit: <b>{fmtPct(p.s.hit_prob_all, 1)}</b></span>
-          <span class="slip-stat">Expected return: <b>{p.s.expected_return_multiple.toFixed(2)}x</b></span>
-          <span class="slip-stat muted">Leg breakeven {fmtPct(p.s.breakeven_leg_prob, 2)}</span>
+          <span class="slip-stat">All legs hit <b>{fmtPct(p.s.hit_prob_all, 1)}</b></span>
+          <span class="slip-stat">Expected return <b>{p.s.expected_return_multiple.toFixed(2)}x</b></span>
         </header>
         <ol class="slip-legs">
           <For each={p.s.legs}>
@@ -151,25 +151,21 @@ function SlipCard(p: { s: Keyed; rank: number }) {
               const st = fmtStart(l.commence_time);
               return (
                 <li class="slip-leg" data-bet={l.bet} data-player={l.player ?? undefined} data-fair-prob={l.fair_prob} data-market={l.market}>
-                  <span class="leg-bet">{l.bet}</span>
-                  {' — '}
-                  <span class="leg-fair">fair {fmtPct(l.fair_prob, 1)} ({fmtAmerican(l.fair_american)})</span>
-                  {', '}
-                  <span>{l.reference_count} refs</span>
-                  <Show when={l.sharp_reference}>
-                    {', '}
-                    <span class="badge badge-sharp">Sharp ref</span>
-                  </Show>
-                  <span class="leg-event muted">
-                    {' · '}
+                  <div class="leg-line">
+                    <span class="leg-bet">{l.bet}</span>
+                    <span class="leg-meta">
+                      fair {fmtPct(l.fair_prob, 1)} ({fmtAmerican(l.fair_american)}) · {l.reference_count} refs
+                      <Show when={l.sharp_reference}> · Sharp</Show>
+                    </span>
+                  </div>
+                  <div class="leg-event">
                     {l.event} · {st.day} {st.time}
-                  </span>
+                  </div>
                 </li>
               );
             }}
           </For>
         </ol>
-        <p class="slip-note muted">Payout multipliers vary by state/promo — verify in the app.</p>
       </article>
     </li>
   );

@@ -42,7 +42,7 @@ export function TopBar() {
           Optimized<b>Bets</b>
         </span>
       </a>
-      <nav class="nav">
+      <nav class="nav" aria-label="Main">
         {link('ev', '+EV Bets')}
         {link('slips', 'DFS Slips')}
         {link('odds', 'Odds Screen')}
@@ -52,6 +52,26 @@ export function TopBar() {
         <ScanControl />
       </Show>
       <div class="tb-right">
+        <Show when={!manual() && (health()?.credits_last_hour != null || health()?.credits_today != null || health()?.projected_monthly != null)}>
+          <span class="tb-meta" id="credit-meter" title={`Upstream API credits. Cost per call: ${health()?.cost_per_call ?? '?'}`}>
+            Credits <b>{health()?.credits_last_hour ?? '—'}</b>/hr · <b>{health()?.credits_today ?? '—'}</b> today · ~<b>{health()?.projected_monthly?.toLocaleString() ?? '—'}</b>/mo
+          </span>
+        </Show>
+        <Show when={health()?.requests_remaining != null}>
+          <span class="tb-meta" title={`API requests used: ${health()?.requests_used ?? '?'}`}>
+            Remaining <b>{health()!.requests_remaining}</b>
+          </span>
+        </Show>
+        <Show when={IS_MOCK || health()?.provider === 'mock'}>
+          <span class="pill pill-warn" title="Serving mock data">Mock data</span>
+        </Show>
+        <span class="conn" title={manual() ? 'Manual mode: odds change only when you scan' : `Connection: ${STATUS_LABEL[connStatus()]}`}>
+          <span class={`dot dot-${manual() && connStatus() === 'live' ? 'snapshot' : connStatus()}`} />
+          <span class="conn-label">{manual() && connStatus() === 'live' ? 'Snapshot' : STATUS_LABEL[connStatus()]}</span>
+          <Show when={age() !== null && !manual()}>
+            <span class="conn-age">· {fmtAgo(age()!)}</span>
+          </Show>
+        </span>
         <Seg
           label="Odds format"
           value={oddsFormat()}
@@ -61,26 +81,6 @@ export function TopBar() {
             { value: 'decimal', label: 'Decimal' },
           ]}
         />
-        <Show when={!manual() && (health()?.credits_last_hour != null || health()?.credits_today != null || health()?.projected_monthly != null)}>
-          <span class="quota" id="credit-meter" title={`Upstream API credits. Cost per call: ${health()?.cost_per_call ?? '?'}`}>
-            Credits: <b>{health()?.credits_last_hour ?? '—'}</b>/hr · <b>{health()?.credits_today ?? '—'}</b> today · ~<b>{health()?.projected_monthly?.toLocaleString() ?? '—'}</b>/mo
-          </span>
-        </Show>
-        <Show when={health()?.requests_remaining != null}>
-          <span class="quota" title={`API requests used: ${health()?.requests_used ?? '?'}`}>
-            Remaining <b>{health()!.requests_remaining}</b>
-          </span>
-        </Show>
-        <Show when={IS_MOCK || health()?.provider === 'mock'}>
-          <span class="tag-mock" title="Serving mock data">MOCK</span>
-        </Show>
-        <span class="conn" title={manual() ? 'Manual mode: odds change only when you scan' : `Connection: ${STATUS_LABEL[connStatus()]}`}>
-          <span class={`dot dot-${manual() && connStatus() === 'live' ? 'snapshot' : connStatus()}`} />
-          <span class="conn-label">{manual() && connStatus() === 'live' ? 'Snapshot' : STATUS_LABEL[connStatus()]}</span>
-          <Show when={age() !== null && !manual()}>
-            <span class="conn-age">· updated {fmtAgo(age()!)}</span>
-          </Show>
-        </span>
       </div>
     </header>
   );

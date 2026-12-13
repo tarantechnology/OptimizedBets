@@ -149,12 +149,7 @@ export default function OddsPage() {
           Different lines only
         </label>
         <BookPicker books={allBooks()} />
-        <div class="legend">
-          <span class="lg lg-ev">+EV (cell shows EV%)</span>
-          <span class="lg lg-best">Best price</span>
-          <span class="lg lg-line">Best line</span>
-          <span class="lg lg-diff">Off-consensus line</span>
-        </div>
+
       </div>
 
       <Show
@@ -204,7 +199,13 @@ export default function OddsPage() {
               </div>
             </div>
             <div class="grid-foot">
-              {events().length} of {st.screen!.events.length} games · {visibleBooks().length} books
+              <span>{events().length} of {st.screen!.events.length} games · {visibleBooks().length} books</span>
+              <div class="legend">
+                <span class="lg lg-ev">+EV (cell shows EV%)</span>
+                <span class="lg lg-best">Best price</span>
+                <span class="lg lg-line">Best line</span>
+                <span class="lg lg-diff">Off-consensus line</span>
+              </div>
             </div>
           </Show>
         </Show>

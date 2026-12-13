@@ -47,23 +47,28 @@ export default function ArbPage() {
 
   return (
     <div class="page table-page">
-      <div class="toolbar">
-        <h1 class="page-title">Arbitrage</h1>
-        <label class="select">
-          Sport
+      <header class="page-head">
+        <div class="page-head-row">
+          <h1 class="page-title">Arbitrage</h1>
+        </div>
+        <p class="method">Guaranteed-profit combinations across books at matching lines. Prices move fast — confirm every leg before placing.</p>
+      </header>
+      <div class="filters">
+        <label class="ctl">
+          <span class="ctl-label">Sport</span>
           <select value={sport()} onChange={(e) => setParams({ sport: e.currentTarget.value === 'all' ? null : e.currentTarget.value })}>
             <option value="all">All sports</option>
             <For each={sports() ?? []}>{(s) => <option value={s.key}>{s.title}</option>}</For>
           </select>
         </label>
-        <label class="stake-input">
-          Default total stake
+        <label class="ctl">
+          <span class="ctl-label">Default total stake</span>
           <span class="money-in">
             $
             <input type="number" min="1" step="10" value={arbStake()} onInput={(e) => { const v = Number(e.currentTarget.value); if (v > 0) setArbStake(v); }} />
           </span>
         </label>
-        <span class="muted count">{rows().length} opportunities</span>
+        <span class="count"><b>{rows().length}</b> opportunities</span>
       </div>
       <Show
         when={st.rows}

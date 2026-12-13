@@ -141,12 +141,9 @@ export default function EvPage() {
 
   return (
     <div class="page table-page" id="ev-page">
-      <div class="ev-header">
-        <div class="ev-title-row">
+      <header class="page-head">
+        <div class="page-head-row">
           <h1 class="page-title" id="ev-title">+EV Bets</h1>
-          <p class="method" id="ev-methodology">
-            Fair odds = sharp-weighted no-vig consensus of other books at the exact same line; the offering book is excluded.
-          </p>
           <Show when={scanAge() !== null}>
             <span class="scan-age" classList={{ 'scan-stale': scanAge()! > STALE_SCAN_SECS }} id="ev-scan-age">
               Odds scanned {fmtAgo(scanAge()!)}
@@ -154,53 +151,57 @@ export default function EvPage() {
             </span>
           </Show>
           <nav class="export" id="ev-export" aria-label="Export current +EV list">
-            Export:{' '}
-            <a id="ev-export-json" href={`/api/ev${exportQs()}`} target="_blank" rel="noopener">JSON</a> ·{' '}
-            <a id="ev-export-csv" href={`/api/ev.csv${exportQs()}`} target="_blank" rel="noopener">CSV</a> ·{' '}
+            <span class="muted">Export</span>
+            <a id="ev-export-json" href={`/api/ev${exportQs()}`} target="_blank" rel="noopener">JSON</a>
+            <a id="ev-export-csv" href={`/api/ev.csv${exportQs()}`} target="_blank" rel="noopener">CSV</a>
             <a id="ev-export-txt" href={`/api/ev.txt${exportQs()}`} target="_blank" rel="noopener">TXT</a>
           </nav>
         </div>
+        <p class="method" id="ev-methodology">
+          Fair odds = sharp-weighted no-vig consensus of other books at the exact same line; the offering book is excluded.
+        </p>
         <Show when={st.params && !st.params.target_filter_configured}>
           <div class="banner-warn" role="alert" id="ev-target-warning">
-            ⚠ Target sportsbook allowlist not configured — showing all books. Set EV_TARGET_BOOKS to the platforms you've verified are legal for you.
+            Target sportsbook allowlist not configured — showing all books. Set EV_TARGET_BOOKS to the platforms you've verified are legal for you.
           </div>
         </Show>
-      </div>
-      <div class="toolbar" role="search" aria-label="Filter +EV bets">
-        <label class="slider">
-          Min EV <b id="ev-min-value">{minEv().toFixed(1)}%</b>
+      </header>
+      <div class="filters" role="search" aria-label="Filter +EV bets">
+        <label class="ctl ctl-range">
+          <span class="ctl-label">Min EV</span>
           <input id="ev-min" aria-label="Minimum EV percent" type="range" min="0" max="10" step="0.5" value={minEv()} onInput={(e) => setMinEv(Number(e.currentTarget.value))} />
+          <b class="num" id="ev-min-value">{minEv().toFixed(1)}%</b>
         </label>
-        <label class="select">
-          Sport
+        <label class="ctl">
+          <span class="ctl-label">Sport</span>
           <select id="ev-sport" aria-label="Sport" value={sport()} onChange={(e) => setParams({ sport: e.currentTarget.value === 'all' ? null : e.currentTarget.value })}>
-            <option value="all">All sports</option>
+            <option value="all">All</option>
             <For each={sports() ?? []}>{(s) => <option value={s.key}>{s.title}</option>}</For>
           </select>
         </label>
-        <label class="select">
-          Market
+        <label class="ctl">
+          <span class="ctl-label">Market</span>
           <select id="ev-market" aria-label="Market" value={market()} onChange={(e) => setMarket(e.currentTarget.value as MarketFilter)}>
-            <option value="all">All markets</option>
+            <option value="all">All</option>
             <option value="h2h">Moneyline</option>
             <option value="spreads">Spread</option>
             <option value="totals">Total</option>
             <option value="props">Player props</option>
           </select>
         </label>
-        <label class="select">
-          Book type
+        <label class="ctl">
+          <span class="ctl-label">Type</span>
           <select id="ev-book-type" aria-label="Book type" value={btype()} onChange={(e) => setBtype(e.currentTarget.value as BookType | 'all')}>
-            <option value="all">All types</option>
+            <option value="all">All</option>
             <option value="sportsbook">Sportsbook</option>
             <option value="exchange">Exchange</option>
             <option value="dfs">DFS</option>
           </select>
         </label>
-        <label class="select">
-          Sportsbook
+        <label class="ctl">
+          <span class="ctl-label">Book</span>
           <select id="ev-book" aria-label="Sportsbook" value={evBook()} onChange={(e) => setEvBook(e.currentTarget.value)}>
-            <option value="all">All sportsbooks</option>
+            <option value="all">All</option>
             <For each={bookOptions()}>{(b) => <option value={b} selected={evBook() === b}>{bookTitle(b)}</option>}</For>
           </select>
         </label>
@@ -209,23 +210,23 @@ export default function EvPage() {
           value={liveF()}
           onChange={setLiveF}
           options={[
-            { value: 'all', label: 'All games' },
+            { value: 'all', label: 'All' },
             { value: 'live', label: 'Live' },
             { value: 'pregame', label: 'Pre-game' },
           ]}
         />
-        <label class="check">
+        <label class="ctl ctl-check">
           <input id="ev-hide-thin" type="checkbox" aria-label="Hide thin-reference bets" checked={hideThin()} onChange={(e) => setHideThin(e.currentTarget.checked)} />
-          Hide thin-reference
+          Hide thin refs
         </label>
-        <span class="muted count" id="ev-count" aria-live="polite">
-          {rows().length} of {st.rows?.length ?? 0} bets
+        <span class="count" id="ev-count" aria-live="polite">
+          <b>{rows().length}</b> of {st.rows?.length ?? 0} bets
         </span>
       </div>
       <Show
         when={st.rows}
         fallback={
-          <Show when={st.error} fallback={<SkeletonRows rows={12} cols={10} />}>
+          <Show when={st.error} fallback={<SkeletonRows rows={12} cols={9} />}>
             <EmptyState title="Couldn't load +EV bets" tone="error"><p>{st.error}</p><p class="muted">Retrying automatically.</p></EmptyState>
           </Show>
         }
@@ -233,24 +234,20 @@ export default function EvPage() {
         <Show when={rows().length > 0} fallback={<EmptyState title="No +EV bets match these filters"><p class="muted">Lower the minimum EV or widen the filters.</p></EmptyState>}>
           <div class="table-scroll">
             <table class="dtable ev-table" id="ev-table" aria-labelledby="ev-title" aria-describedby="ev-methodology">
-              <caption class="sr-cap">
+              <caption class="sr-only">
                 Positive expected-value bets, {rows().length} rows, sorted by {SORT_LABEL[sort().key]} {sort().dir === -1 ? 'descending' : 'ascending'}.
               </caption>
               <thead>
                 <tr>
-                  {th('ev', 'EV %', 'num')}
-                  <th scope="col">Bet</th>
-                  <th scope="col">Market</th>
-                  <th scope="col">Event</th>
-                  {th('start', 'Start')}
-                  {th('book', 'Sportsbook')}
-                  <th scope="col" class="num">Offered odds</th>
-                  <th scope="col" class="num">Offered implied %</th>
-                  <th scope="col" class="num">Fair odds</th>
-                  <th scope="col" class="num">Fair %</th>
-                  {th('refs', 'Refs', '', 'Number of other books used to compute fair odds')}
-                  {th('kelly', 'Quarter Kelly %', 'num', 'Quarter-Kelly stake as % of bankroll')}
-                  {th('age', 'Odds age', 'num')}
+                  {th('ev', 'EV %', 'num col-ev')}
+                  <th scope="col" class="col-bet">Bet · market</th>
+                  {th('start', 'Event · start', 'col-event')}
+                  {th('book', 'Sportsbook', 'col-book')}
+                  <th scope="col" class="num" title="Offered odds · implied probability (for DFS: the pick breakeven)">Offered</th>
+                  <th scope="col" class="num" title="No-vig fair odds · fair probability">Fair</th>
+                  {th('refs', 'Refs', 'col-refs', 'Other books used to compute fair odds')}
+                  {th('kelly', '¼ Kelly', 'num', 'Quarter Kelly %: quarter-Kelly stake as % of bankroll')}
+                  {th('age', 'Age', 'num', 'Odds age')}
                 </tr>
               </thead>
               <tbody>
@@ -262,6 +259,13 @@ export default function EvPage() {
       </Show>
     </div>
   );
+}
+
+/** Short visible qualifier under the book name; full text stays in the tooltip. */
+function bookNote(r: EvOpportunity): string | null {
+  if (r.book_type === 'dfs') return `vs ${fmtPct(r.offered_implied_prob, 1)} breakeven`;
+  if (r.book_type === 'exchange') return 'Fees not incl.';
+  return null;
 }
 
 function EvTr(p: { r: EvOpportunity }) {
@@ -277,7 +281,7 @@ function EvTr(p: { r: EvOpportunity }) {
   );
   const start = createMemo(() => fmtStart(p.r.commence_time));
   const age = () => Math.max(0, Math.round((now() - Date.parse(p.r.odds_timestamp)) / 1000));
-  const tint = () => Math.min(0.32, 0.06 + p.r.ev_pct * 0.03);
+  const tint = () => Math.min(0.12, 0.025 + p.r.ev_pct * 0.005);
   return (
     <tr
       id={domId(p.r.id)}
@@ -291,56 +295,67 @@ function EvTr(p: { r: EvOpportunity }) {
       data-offered-american={p.r.offered_american}
       data-fair-prob={p.r.fair_prob}
       data-thin-reference={p.r.insufficient_reference ? 'true' : 'false'}
+      data-sharp-reference={p.r.sharp_reference ? 'true' : 'false'}
     >
-      <td class="num ev-strong" style={{ '--t': tint() }}>{fmtSignedPct(p.r.ev_pct)}</td>
-      <th scope="row" class="bet">{p.r.bet}</th>
-      <td>{p.r.market_label}</td>
-      <td class="game">
-        <span class="sport-tag">{p.r.sport_title || p.r.sport}</span> {p.r.event}
-      </td>
-      <td>
-        <Show when={p.r.live} fallback={<span>{start().day} {start().time}</span>}>
-          <span class="badge-live">Live</span>
-        </Show>
-      </td>
-      <td>
-        <span class="book-cell">
-          <BookChip book={p.r.book} /> {p.r.book_title || bookTitle(p.r.book)}
-          <Show when={p.r.book_type && p.r.book_type !== 'sportsbook'}>
-            <span class={`badge-btype badge-${p.r.book_type}`}>{BOOK_TYPE_LABEL[p.r.book_type]}</span>
+      <td class="num col-ev ev-cell" style={{ '--t': tint() }}>{fmtSignedPct(p.r.ev_pct)}</td>
+      <th scope="row" class="col-bet">
+        <div class="cell-main" title={p.r.bet}>{p.r.bet}</div>
+        <div class="cell-sub">{p.r.market_label}</div>
+      </th>
+      <td class="col-event">
+        <div class="cell-main" title={p.r.event}>{p.r.event}</div>
+        <div class="cell-sub">
+          {p.r.sport_title || p.r.sport} ·{' '}
+          <Show when={p.r.live} fallback={<>{start().day} {start().time}</>}>
+            <span class="pill pill-live">Live</span>
           </Show>
-        </span>
-        <Show when={p.r.price_note}>
-          <span class="price-note">{p.r.price_note}</span>
+        </div>
+      </td>
+      <td class="col-book">
+        <div class="cell-main book-cell">
+          <BookChip book={p.r.book} />
+          <span class="book-name">{p.r.book_title || bookTitle(p.r.book)}</span>
+          <Show when={p.r.book_type && p.r.book_type !== 'sportsbook'}>
+            <span class={`pill pill-${p.r.book_type}`}>{BOOK_TYPE_LABEL[p.r.book_type]}</span>
+          </Show>
+        </div>
+        <Show when={bookNote(p.r)}>
+          <div class="cell-sub" title={p.r.price_note ?? undefined}>{bookNote(p.r)}</div>
         </Show>
       </td>
-      <td class="num px cell-flash" ref={oddsEl}>{fmtOdds(p.r.offered_american, oddsFormat(), p.r.offered_decimal)}</td>
-      <td class="num">{fmtPct(p.r.offered_implied_prob, 2)}</td>
-      <td class="num px-fair">{fmtOdds(p.r.fair_american, oddsFormat())}</td>
-      <td class="num">{fmtPct(p.r.fair_prob, 2)}</td>
-      <td>
+      <td class="num cell-flash" ref={oddsEl}>
+        <span class="odds">{fmtOdds(p.r.offered_american, oddsFormat(), p.r.offered_decimal)}</span>
+        <span class="dot-sep">·</span>
+        <span class="muted">{fmtPct(p.r.offered_implied_prob, 1)}</span>
+      </td>
+      <td class="num">
+        <span class="odds">{fmtOdds(p.r.fair_american, oddsFormat())}</span>
+        <span class="dot-sep">·</span>
+        <span class="muted">{fmtPct(p.r.fair_prob, 1)}</span>
+      </td>
+      <td class="col-refs">
         <div class="refs">
-        <details>
-          <summary>
-            {p.r.reference_count} {p.r.reference_count === 1 ? 'book' : 'books'}
-          </summary>
-          <div class="ref-list">{p.r.reference_books.map(bookTitle).join(', ')}</div>
-        </details>
-        <Show when={p.r.sharp_reference}>
-          <span class="badge badge-sharp">Sharp ref</span>
-        </Show>
-        <Show when={p.r.insufficient_reference}>
-          <span class="badge badge-thin" title="Fewer than the recommended number of reference books, or no sharp book among them">⚠ Thin reference data</span>
-        </Show>
+          <details>
+            <summary>
+              {p.r.reference_count} {p.r.reference_count === 1 ? 'book' : 'books'}
+            </summary>
+            <div class="ref-list">{p.r.reference_books.map(bookTitle).join(', ')}</div>
+          </details>
+          <Show when={p.r.sharp_reference}>
+            <span class="pill pill-sharp" title="A sharp book is among the references">Sharp</span>
+          </Show>
+          <Show when={p.r.insufficient_reference}>
+            <span class="pill pill-thin" title="Fewer than the recommended number of reference books, or no sharp book among them">⚠ Thin refs</span>
+          </Show>
         </div>
       </td>
       <Show
         when={p.r.kelly_pct !== null && p.r.kelly_pct !== undefined}
-        fallback={<td class="num muted" title="Kelly not applicable to DFS pick'em">— <span class="sub">n/a (DFS)</span></td>}
+        fallback={<td class="num muted" title="Kelly not applicable to DFS pick'em">— n/a</td>}
       >
         <td class="num">{p.r.kelly_pct!.toFixed(2)}%</td>
       </Show>
-      <td class="num muted" classList={{ stale: age() > 120 }}>{fmtAgo(age())}</td>
+      <td class="num muted" classList={{ stale: age() > STALE_SCAN_SECS }}>{fmtAgo(age())}</td>
     </tr>
   );
 }

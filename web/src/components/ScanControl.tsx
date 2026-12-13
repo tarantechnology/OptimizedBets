@@ -75,8 +75,9 @@ export function ScanControl() {
     }
   };
 
+  const blockShort = () => (blockReason()?.startsWith('Over monthly') ? 'Over monthly budget' : 'Over daily budget');
   return (
-    <div class="scan" id="scan-control">
+    <div class="scan" id="scan-control" role="group" aria-label="Manual scan">
       <button
         id="scan-now"
         class="scan-btn"
@@ -85,26 +86,26 @@ export function ScanControl() {
         aria-label={`Scan now, estimated ${cost() ?? '?'} credits`}
         onClick={() => void scan()}
       >
-        <Show when={busy()} fallback={<span aria-hidden="true">⟳</span>}>
+        <Show when={busy()}>
           <span class="spinner" aria-hidden="true" />
         </Show>
         {busy() ? 'Scanning…' : 'Scan now'}
         <Show when={!busy() && cost() !== null}>
-          <span class="scan-cost">~{cost()} credits</span>
+          <span class="scan-cost">~{cost()} cr</span>
         </Show>
       </button>
-      <label class="scan-props" title="Player props cost credits per event">
+      <label class="scan-props" title={`Include player props (~${est()?.props_credits ?? '?'} credits, charged per event)`}>
         <input type="checkbox" id="scan-props" checked={withProps()} onChange={(e) => setWithProps(e.currentTarget.checked)} aria-label="Include player props in scan" />
-        include props <span class="muted">(~{est()?.props_credits ?? '?'} credits)</span>
+        Props <span class="muted">~{est()?.props_credits ?? '?'}</span>
       </label>
       <Show when={blockReason()}>
-        <span class="scan-block" id="scan-block-reason">{blockReason()}</span>
+        <span class="scan-block" id="scan-block-reason" title={blockReason()!}>{blockShort()}</span>
       </Show>
-      <span class="scan-meta">
-        Today: <b id="credits-today">{today()}</b> / {daily() ?? '∞'} credits
+      <span class="scan-meta" title="Credits used today / daily budget">
+        Today <b id="credits-today">{today()}</b>/{daily() ?? '∞'}
       </span>
       <span class="scan-meta" classList={{ 'scan-stale': (scanAge() ?? 0) > STALE_SCAN_SECS }} id="last-scan">
-        Last scan {scanAge() === null ? 'never' : fmtAgo(scanAge()!)}
+        Scanned {scanAge() === null ? 'never' : fmtAgo(scanAge()!)}
       </span>
     </div>
   );
