@@ -237,3 +237,26 @@ pub fn round2(x: f64) -> f64;
   no I/O, deterministic, unit tested (leave-one-out exclusion, exact line matching,
   push exclusion, stale exclusion, target filter not affecting references, dedupe,
   sort order).
+
+## Player props + exchanges / DFS (required: the user's target books include them)
+* Regions now include `us_ex` (kalshi, polymarket, polymarket_us, novig, prophetx, ...)
+  and `us_dfs` (prizepicks, underdog, pick6, dabble_us_dfs, parlayplay). DFS books only
+  quote player props, so props ingestion is required.
+* `PROP_MARKETS` env (comma list, default empty = disabled), e.g.
+  `player_points,player_rebounds,player_assists,player_threes,player_pass_yds,
+  player_rush_yds,player_receptions,player_shots_on_goal`. Props come from the per-event
+  endpoint `GET /v4/sports/{sport}/events/{event_id}/odds?apiKey=&regions=&markets={PROP_MARKETS}&oddsFormat=american`
+  (cost = markets × regions PER EVENT), polled on `PROPS_POLL_INTERVAL_SECS` (default 300),
+  only for events starting within `PROPS_LOOKAHEAD_HOURS` (default 24) or live.
+  Market keys ending in `_alternate` are ingested as their own market key.
+* RawOutcome gains `description: Option<String>` (the player name for props). Matching key
+  for props = (event, market, description, point); outcomes Over/Under (or Yes/No) form
+  the complete set. In outputs, `bet` = "LeBron James Over 25.5 Points", plus
+  `player`: string|null field on each opportunity and in /api/raw.
+* Props are excluded from the Odds Screen market tabs v1 except a "Player Props" tab
+  (market=props) listing rows per (player, market, point) with book cells — same
+  OddsScreen shape, outcomes named "LeBron James Over 25.5 · Points".
+* Each opportunity gets `book_type`: "sportsbook" | "exchange" | "dfs" (from region
+  membership / a built-in key table) and, for dfs, `price_note`: "DFS prices are
+  indicative; real payout depends on entry multiplier" — shown in UI/outputs. EV for
+  exchanges is computed on the quoted price (commission not modelled; note it).
