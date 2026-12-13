@@ -107,11 +107,88 @@ Rules:
 * `ev_pct` = EV% of `best` vs `fair_prob` (`(fair_prob*decimal - 1)*100`), 2 dp.
 * Events sorted by commence_time; live events first.
 
-### GET /api/ev?min_ev=0&sport=all
-`[{ "event_id","sport","home_team","away_team","commence_time","live","market",
-    "outcome","point","book","american","fair_american","fair_prob","ev_pct",
-    "kelly_pct" }]` sorted by ev_pct desc. Every (event, market, outcome, book) cell
-at the consensus line with ev_pct >= min_ev. `kelly_pct` = full Kelly ×0.25 (quarter Kelly), %.
+### GET /api/ev  — THE PRIMARY PRODUCT (+EV scanner)
+The whole app is strategically optimised for finding +EV bets. Methodology (binding):
+
+1. **Match**: group by (event, market, exact point). Only compare identical bets: same
+   event, same market, same outcome, same exact line. A book's quote at -3.5 is never
+   compared with another at -4. Every distinct point offered (not just consensus) is a
+   candidate line. Player props are out of scope until ingested (keep the code generic
+   over market keys so props slot in).
+2. **Implied prob**: + odds `100/(odds+100)`; − odds `|odds|/(|odds|+100)`.
+3. **Fair prob (leave-one-out)**: for the book being evaluated (target T), reference set
+   = every OTHER book that quotes the complete set of mutually exclusive, exhaustive
+   outcomes at that exact line (2-way: both sides at the same point, i.e. spread +p/−p,
+   total Over p/Under p; 3-way soccer h2h: home/draw/away). Devig each reference book
+   independently (multiplicative: p_i / sum p). Weighted mean across references, sharp
+   books (`SHARP_BOOKS`, default pinnacle,circasports,betonlineag,lowvig,betcris) weight
+   `SHARP_WEIGHT` (default 3), others 1; renormalise. T is NEVER in its own reference set.
+   fair_american = prob_to_american(fair_prob).
+4. **EV**: decimal = american_to_decimal(offered); `ev = fair_prob*decimal - 1`;
+   `ev_pct = ev*100`. Keep only ev_pct >= `EV_MIN_PCT` (default 0, query `min_ev`
+   overrides). **Pushes**: lines where a push is possible (spreads/totals on whole
+   numbers) are excluded while `EV_EXCLUDE_PUSH_LINES=true` (default); h2h with no draw
+   outcome in a sport that can draw (soccer 2-way) is excluded.
+5. **Eligible targets**: ALL books are used as references. Only results whose target book
+   is in `EV_TARGET_BOOKS` (comma list; the user's jurisdiction-verified allowlist of
+   platforms that permit 18–20 year olds) are returned. If `EV_TARGET_BOOKS` is empty,
+   return all books but set `target_filter_configured: false` in the envelope so the UI
+   shows a warning banner. The filter never affects reference data.
+6. **Validate**: exclude quotes older than `ODDS_STALE_SECS` (default 300) relative to the
+   poll time (both as targets and as references); exclude incomplete reference markets;
+   require at least `EV_MIN_REF_BOOKS` (default 2) references; set
+   `insufficient_reference: true` when ref count < `EV_RECOMMENDED_REF_BOOKS` (default 4)
+   OR no sharp book is among the references. Exactly one result per
+   (event, market, outcome, point, book) — no duplicates.
+7. **Output**: sorted by ev_pct desc, ties by ref count desc then event_id/book (deterministic).
+
+Query params: `min_ev` (float), `sport` (key or `all`), `book` (filter target), `market`.
+
+Response envelope (agent-readable — flat, explicit, snake_case, no abbreviations):
+```json
+{
+  "generated_at": "2026-12-13T20:00:00Z",
+  "count": 1,
+  "params": { "min_ev_pct": 0, "min_ref_books": 2, "recommended_ref_books": 4,
+              "stale_secs": 300, "exclude_push_lines": true, "sharp_books": ["pinnacle"],
+              "sharp_weight": 3, "target_books": ["..."], "target_filter_configured": true },
+  "opportunities": [{
+    "id": "abc|spreads|Boston Celtics|-3.5|fanduel",
+    "sport": "basketball_nba", "sport_title": "NBA",
+    "event_id": "abc", "event": "Boston Celtics @ Los Angeles Lakers",
+    "home_team": "Los Angeles Lakers", "away_team": "Boston Celtics",
+    "commence_time": "2026-12-14T00:10:00Z", "live": false,
+    "market": "spreads", "market_label": "Spread",
+    "outcome": "Boston Celtics", "point": -3.5,
+    "bet": "Boston Celtics -3.5",
+    "book": "fanduel", "book_title": "FanDuel",
+    "offered_american": 105, "offered_decimal": 2.05,
+    "offered_implied_prob": 0.4878,
+    "fair_american": -102, "fair_prob": 0.5049,
+    "ev_pct": 3.51,
+    "kelly_pct": 0.92,
+    "reference_books": ["pinnacle","draftkings","betmgm"],
+    "reference_count": 3,
+    "sharp_reference": true,
+    "insufficient_reference": true,
+    "odds_timestamp": "2026-12-13T19:59:41Z"
+  }]
+}
+```
+probs 4 dp, prices 2 dp, ev/kelly 2 dp. `kelly_pct` = quarter Kelly %.
+Also `GET /api/ev.csv` (same rows, header line, same column names) and
+`GET /api/ev.txt` (fixed-width plain text table, one opportunity per line) for agents/CLIs.
+
+### GET /api/raw?sport={key|all}
+Normalised raw snapshot for external tools/scripts:
+`{ "generated_at", "events": [ RawEvent as JSON, with books[].markets[].outcomes[]
+{name, price_american, point} and books[].last_update ] }`.
+
+### Screen `ev_pct` / `fair_prob`
+The Odds Screen's per-outcome fair_prob/ev_pct use the same engine (consensus line,
+all books as references, since it's not book-specific). Additionally each screen cell
+gets `"ev_pct": <float|null>` computed leave-one-out for that book at that cell's exact
+point, so the grid can colour +EV cells directly.
 
 ### GET /api/arbs?sport=all
 `[{ "event_id","sport","home_team","away_team","commence_time","live","market",
@@ -122,7 +199,7 @@ Spread arbs require opposite sides at matching |point|; totals at same point.
 ### GET /api/stream?sport={key}&market={m}   (Server-Sent Events)
 On connect: event `odds` with the current OddsScreen. Then each time that screen is
 re-rendered: event `odds` with the full new OddsScreen. Keep-alive comment every 15s.
-Also `?ev=1` → event `ev` with the /api/ev payload (min_ev=0) on each poll.
+Also `?ev=1` → event `ev` with the /api/ev envelope (default params) on each poll.
 
 ### Static
 Everything else served from `WEB_DIST` (default `web/dist`), SPA fallback to index.html.
@@ -145,3 +222,18 @@ pub fn round2(x: f64) -> f64;
 ```
 
 ## Env vars — see .env.example
+
+## `ev-scan` CLI (Rust, second bin target in crates/server)
+`cargo run --release --bin ev-scan -- [--sport all|key] [--min-ev 0] [--market m]
+ [--book key] [--format table|json|csv] [--source live|mock|file.json|http://host:8080]`
+* Reuses the same config (.env), providers and EV engine as the server — one
+  implementation. `--source` default: live provider if ODDS_API_KEY set, else mock;
+  `file.json` = an /api/raw snapshot; `http://...` = fetch a running server's /api/raw
+  (costs zero upstream credits).
+* Single fetch → compute → print ranked opportunities → exit. `json` prints exactly the
+  /api/ev envelope; `csv` the /api/ev.csv; `table` the /api/ev.txt format.
+* The EV engine lives in `crates/server/src/ev.rs` as pure functions
+  (`fn scan(events: &[RawEvent], cfg: &EvConfig, now: DateTime<Utc>) -> EvReport`),
+  no I/O, deterministic, unit tested (leave-one-out exclusion, exact line matching,
+  push exclusion, stale exclusion, target filter not affecting references, dedupe,
+  sort order).
