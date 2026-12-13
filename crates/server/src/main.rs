@@ -12,7 +12,7 @@ use optimizedbets::catalog::{builtin_sport, SportInfo};
 use optimizedbets::config::Config;
 use optimizedbets::provider::{mock::MockProvider, the_odds_api::TheOddsApi, Provider, ProviderError, Quota};
 use optimizedbets::store::Store;
-use optimizedbets::{poller, routes, snapshot};
+use optimizedbets::{poller, routes, schedule, snapshot};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -82,6 +82,7 @@ async fn main() -> anyhow::Result<()> {
     );
     let provider = Arc::new(provider);
     poller::spawn_all(&cfg, &provider, &store);
+    schedule::spawn(Arc::clone(&cfg), Arc::clone(&provider), Arc::clone(&store));
 
     let ctx = Arc::new(routes::AppCtx { store: Arc::clone(&store), provider: Arc::clone(&provider), cfg: Arc::clone(&cfg) });
     let app = routes::router(ctx, &cfg.web_dist);

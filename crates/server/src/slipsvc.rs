@@ -33,6 +33,8 @@ pub struct SlipLegOut {
     pub fair_american: i32,
     pub reference_count: usize,
     pub sharp_reference: bool,
+    pub link: Option<String>,
+    pub link_kind: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,6 +47,23 @@ pub struct SlipOut {
     pub expected_return_multiple: f64,
     pub breakeven_leg_prob: f64,
     pub legs: Vec<SlipLegOut>,
+    /// The link shared by every leg, else the book's app URL (else null).
+    pub link: Option<String>,
+    pub link_kind: Option<&'static str>,
+}
+
+/// Slip-level link: the legs' common link if they all share one, else the
+/// book's app URL.
+pub fn slip_link(book: &str, legs: &[SlipLegOut]) -> (Option<String>, Option<&'static str>) {
+    if let Some(first) = legs.first().and_then(|l| l.link.as_ref()) {
+        if legs.iter().all(|l| l.link.as_ref() == Some(first)) {
+            return (Some(first.clone()), legs[0].link_kind);
+        }
+    }
+    match ev::app_link(book) {
+        Some(u) => (Some(u.to_string()), Some("app")),
+        None => (None, None),
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -137,6 +156,8 @@ pub fn build_report<'a>(
                     fair_american: o.fair_american,
                     reference_count: o.reference_count,
                     sharp_reference: o.sharp_reference,
+                    link: o.link.clone(),
+                    link_kind: o.link_kind,
                 })
                 .collect();
             let book_title = opps
@@ -144,7 +165,10 @@ pub fn build_report<'a>(
                 .find(|o| o.book == s.book)
                 .map(|o| o.book_title.clone())
                 .unwrap_or_else(|| builtin_book_title(&s.book).to_string());
+            let (link, link_kind) = slip_link(&s.book, &legs);
             Some(SlipOut {
+                link,
+                link_kind,
                 book_title,
                 entry_type: entry_type(rule),
                 ev_pct: odds_math::round2(s.ev_pct),
@@ -254,13 +278,14 @@ pub fn to_txt(r: &SlipsReport) -> String {
     for s in &r.slips {
         let _ = writeln!(
             out,
-            "{:>7.2}% EV  {:<14} {:<14} hit_all {:>6.2}%  return x{:.3}  leg_breakeven {:.2}%",
+            "{:>7.2}% EV  {:<14} {:<14} hit_all {:>6.2}%  return x{:.3}  leg_breakeven {:.2}%  {}",
             s.ev_pct,
             s.book,
             s.entry_type,
             s.hit_prob_all * 100.0,
             s.expected_return_multiple,
-            s.breakeven_leg_prob * 100.0
+            s.breakeven_leg_prob * 100.0,
+            s.link.as_deref().unwrap_or("")
         );
         for l in &s.legs {
             let _ = writeln!(
@@ -329,6 +354,8 @@ mod tests {
             key: key.into(),
             title: key.into(),
             last_update: fetched,
+            link: None,
+            sid: None,
             markets: vec![RawMarket {
                 fetched_at: Some(fetched),
                 ..RawMarket::new(
@@ -362,5 +389,29 @@ mod tests {
         assert!(r.slips.iter().all(|sl| sl.legs.iter().any(|l| l.player.as_deref() == Some("P1"))));
         let r = build_report(events.iter(), &EvConfig::default(), &rules, &sc, now);
         assert!(r.slips.is_empty(), "started event's legs dropped under EXCLUDE_LIVE");
+    }
+
+    #[test]
+    fn slip_link_common_else_app() {
+        let leg = |link: Option<&str>| SlipLegOut {
+            bet: "b".into(),
+            player: None,
+            market: "player_points".into(),
+            point: None,
+            outcome: "Over".into(),
+            event: "e".into(),
+            commence_time: Utc::now(),
+            fair_prob: 0.6,
+            fair_american: -150,
+            reference_count: 2,
+            sharp_reference: false,
+            link: link.map(str::to_string),
+            link_kind: link.map(|_| "event"),
+        };
+        let same = [leg(Some("https://u/x")), leg(Some("https://u/x"))];
+        assert_eq!(slip_link("underdog", &same), (Some("https://u/x".into()), Some("event")));
+        let mixed = [leg(Some("https://u/x")), leg(Some("https://u/y"))];
+        assert_eq!(slip_link("underdog", &mixed), (Some("https://underdogfantasy.com/pick-em/higher-lower".into()), Some("app")));
+        assert_eq!(slip_link("draftkings", &mixed), (None, None));
     }
 }

@@ -68,6 +68,10 @@ struct ApiBook {
     last_update: Option<DateTime<Utc>>,
     #[serde(default)]
     markets: Vec<ApiMarket>,
+    #[serde(default)]
+    link: Option<String>,
+    #[serde(default)]
+    sid: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,6 +81,10 @@ struct ApiMarket {
     last_update: Option<DateTime<Utc>>,
     #[serde(default)]
     outcomes: Vec<ApiOutcome>,
+    #[serde(default)]
+    link: Option<String>,
+    #[serde(default)]
+    sid: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -87,11 +95,43 @@ struct ApiOutcome {
     point: Option<f64>,
     #[serde(default)]
     description: Option<String>,
+    #[serde(default)]
+    link: Option<String>,
+    #[serde(default)]
+    sid: Option<String>,
 }
 
 /// Parse a `/v4/sports/{sport}/odds` response body into `RawEvent`s.
 /// Events without home/away teams (outrights) are skipped.
+/// Bookmaker keys we parse; anything else is logged once per fetch (debug) so
+/// the real includeLinks/includeSids field names can be confirmed.
+const KNOWN_BOOK_KEYS: &[&str] = &["key", "title", "last_update", "markets", "link", "sid"];
+
+fn log_unknown_book_keys(first_book: Option<&serde_json::Value>, what: &str) {
+    let Some(obj) = first_book.and_then(|b| b.as_object()) else { return };
+    let unknown: Vec<&str> = obj.keys().map(String::as_str).filter(|k| !KNOWN_BOOK_KEYS.contains(k)).collect();
+    let all: Vec<&str> = obj.keys().map(String::as_str).collect();
+    tracing::debug!(%what, ?unknown, keys = ?all, "first bookmaker object keys");
+    if let Some(m) = obj.get("markets").and_then(|m| m.as_array()).and_then(|a| a.first()).and_then(|m| m.as_object()) {
+        let keys: Vec<&str> = m.keys().map(String::as_str).collect();
+        let okeys: Vec<&str> = m
+            .get("outcomes")
+            .and_then(|o| o.as_array())
+            .and_then(|a| a.first())
+            .and_then(|o| o.as_object())
+            .map(|o| o.keys().map(String::as_str).collect())
+            .unwrap_or_default();
+        tracing::debug!(%what, market_keys = ?keys, outcome_keys = ?okeys, "first market/outcome keys");
+    }
+}
+
 pub fn parse_odds_json(body: &[u8]) -> Result<Vec<RawEvent>, serde_json::Error> {
+    if tracing::enabled!(tracing::Level::DEBUG) {
+        if let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) {
+            let first = v.as_array().into_iter().flatten().filter_map(|e| e.get("bookmakers")?.as_array()?.first()).next();
+            log_unknown_book_keys(first, "odds");
+        }
+    }
     let events: Vec<ApiEvent> = serde_json::from_slice(body)?;
     Ok(events
         .into_iter()
@@ -121,6 +161,8 @@ fn convert_books(books: Vec<ApiBook>) -> Vec<RawBook> {
                 .unwrap_or_else(Utc::now),
             key: b.key,
             title: b.title,
+            link: b.link,
+            sid: b.sid,
             markets: b
                 .markets
                 .into_iter()
@@ -128,6 +170,8 @@ fn convert_books(books: Vec<ApiBook>) -> Vec<RawBook> {
                     key: m.key,
                     last_update: m.last_update,
                     fetched_at: None,
+                    link: m.link,
+                    sid: m.sid,
                     outcomes: m
                         .outcomes
                         .into_iter()
@@ -136,6 +180,8 @@ fn convert_books(books: Vec<ApiBook>) -> Vec<RawBook> {
                             price_american: o.price.round() as i32,
                             point: o.point,
                             description: o.description,
+                            link: o.link,
+                            sid: o.sid,
                         })
                         .collect(),
                 })
@@ -147,6 +193,11 @@ fn convert_books(books: Vec<ApiBook>) -> Vec<RawBook> {
 /// Parse a per-event `/v4/sports/{sport}/events/{id}/odds` body (props) into
 /// its bookmakers.
 pub fn parse_event_odds_json(body: &[u8]) -> Result<Vec<RawBook>, serde_json::Error> {
+    if tracing::enabled!(tracing::Level::DEBUG) {
+        if let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) {
+            log_unknown_book_keys(v.get("bookmakers").and_then(|b| b.as_array()).and_then(|a| a.first()), "event odds");
+        }
+    }
     let e: ApiEvent = serde_json::from_slice(body)?;
     Ok(convert_books(e.bookmakers))
 }
@@ -247,6 +298,8 @@ impl TheOddsApi {
                 ("markets", self.markets.as_str()),
                 ("oddsFormat", "american"),
                 ("dateFormat", "iso"),
+                ("includeLinks", "true"),
+                ("includeSids", "true"),
             ]);
         let body = self.paid(req, self.odds_cost()).await?;
         Ok(parse_odds_json(&body)?)
@@ -266,6 +319,8 @@ impl TheOddsApi {
                 ("markets", self.prop_markets.get(sport).map(String::as_str).unwrap_or_default()),
                 ("oddsFormat", "american"),
                 ("dateFormat", "iso"),
+                ("includeLinks", "true"),
+                ("includeSids", "true"),
             ]);
         let body = self.paid(req, self.props_cost(sport)).await?;
         Ok(parse_event_odds_json(&body)?)
@@ -450,6 +505,21 @@ mod tests {
         let books = parse_event_odds_json(body).expect("parses");
         assert_eq!(books.len(), 2);
         assert_eq!(books[0].last_update.to_rfc3339(), "2026-12-13T21:00:00+00:00");
+    }
+
+    #[test]
+    fn parses_links_and_sids_tolerantly() {
+        let body = br#"{"id":"e1","sport_key":"basketball_nba","commence_time":"2026-12-14T00:10:00Z",
+          "home_team":"A","away_team":"B","bookmakers":[
+          {"key":"fanduel","title":"FanDuel","link":"https://fd/{state}/e1","sid":"fd-e1","future_field":{"x":1},
+           "markets":[{"key":"player_points","link":"https://fd/m","sid":"m1","unknown":true,
+            "outcomes":[{"name":"Over","description":"X Y","price":-110,"point":20.5,"link":"https://fd/slip","sid":"o1","bet_limit":50}]}]}]}"#;
+        let books = parse_event_odds_json(body).expect("unknown fields tolerated");
+        let b = &books[0];
+        assert_eq!((b.link.as_deref(), b.sid.as_deref()), (Some("https://fd/{state}/e1"), Some("fd-e1")));
+        assert_eq!(b.markets[0].link.as_deref(), Some("https://fd/m"));
+        assert_eq!(b.markets[0].outcomes[0].link.as_deref(), Some("https://fd/slip"));
+        assert_eq!(b.markets[0].outcomes[0].sid.as_deref(), Some("o1"));
     }
 
     /// A call whose max cost exceeds the remaining budget/quota is never sent:

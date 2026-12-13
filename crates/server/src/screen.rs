@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 
 use crate::catalog::{book_type, BookOrder};
 use crate::ev::{self, EvConfig, MarketIndex};
-use crate::model::{ArbItem, ArbLeg, BestRef, Cell, OddsScreen, RawEvent, RawMarket, ScreenEvent, ScreenOutcome};
+use crate::model::{ArbItem, ArbLeg, BestRef, Cell, OddsScreen, RawBook, RawEvent, RawMarket, ScreenEvent, ScreenOutcome};
 
 pub struct ScreenCtx<'a> {
     pub ev: &'a EvConfig,
@@ -173,6 +173,8 @@ pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String],
                             .into_iter()
                             .map(|(q, stale)| {
                                 let stale = stale || ctx.ev.is_excluded_live(ev, ctx.now);
+                                let (link, link_kind) =
+                                    ev::resolve_link(q.book, market, side, player, point, &ctx.ev.user_state);
                                 let dec = odds_math::american_to_decimal(q.american);
                                 let ev_pct = if push || stale {
                                     None
@@ -189,6 +191,8 @@ pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String],
                                         last_update: q.ts,
                                         ev_pct,
                                         stale,
+                                        link,
+                                        link_kind,
                                         decimal_raw: dec,
                                     },
                                 )
@@ -251,7 +255,7 @@ fn build_event(
     book_keys: &[&str],
 ) -> Option<ScreenEvent> {
     // (book key, last_update, market, stale) in display order
-    let mkts: Vec<(&str, DateTime<Utc>, &RawMarket, bool)> = book_keys
+    let mkts: Vec<(&str, DateTime<Utc>, &RawMarket, bool, &RawBook)> = book_keys
         .iter()
         .filter_map(|bk| {
             let (b, m) = ev
@@ -263,7 +267,7 @@ fn build_event(
             // EXCLUDE_LIVE: started events still show prices, but every cell
             // is treated as unusable (no EV / best / arb).
             let dead = ctx.ev.is_excluded_live(ev, ctx.now) || ev::quote_stale(ev, lu, m, ctx.ev.stale_secs, ctx.now);
-            Some((*bk, lu, m, dead))
+            Some((*bk, lu, m, dead, b))
         })
         .collect();
     if mkts.is_empty() {
@@ -273,7 +277,7 @@ fn build_event(
     let names: Vec<&str> = match kind {
         MarketKind::H2h => {
             let mut v = vec![ev.away_team.as_str(), ev.home_team.as_str()];
-            if mkts.iter().any(|(_, _, m, _)| m.outcomes.iter().any(|o| o.name == "Draw")) {
+            if mkts.iter().any(|(_, _, m, _, _)| m.outcomes.iter().any(|o| o.name == "Draw")) {
                 v.push("Draw");
             }
             v
@@ -287,8 +291,9 @@ fn build_event(
         .iter()
         .map(|name| {
             mkts.iter()
-                .filter_map(|(bk, lu, m, stale)| {
+                .filter_map(|(bk, lu, m, stale, b)| {
                     let o = m.outcomes.iter().find(|o| o.name == *name)?;
+                    let (link, link_kind) = ev::resolve_link(b, market, name, None, o.point, &ctx.ev.user_state);
                     let dec = odds_math::american_to_decimal(o.price_american);
                     let point = if kind == MarketKind::H2h { None } else { o.point };
                     Some((
@@ -300,6 +305,8 @@ fn build_event(
                             last_update: *lu,
                             ev_pct: None,
                             stale: *stale,
+                            link,
+                            link_kind,
                             decimal_raw: dec,
                         },
                     ))
@@ -319,7 +326,7 @@ fn build_event(
             let mirror = |p: f64| if kind == MarketKind::Spreads { neg(p) } else { p };
             let pts: Vec<f64> = mkts
                 .iter()
-                .filter_map(|(_, _, m, _)| {
+                .filter_map(|(_, _, m, _, _)| {
                     let first = m.outcomes.iter().find(|o| o.name == names[0]).and_then(|o| o.point);
                     first.or_else(|| m.outcomes.iter().find(|o| o.name == names[1]).and_then(|o| o.point).map(mirror))
                 })
@@ -527,6 +534,8 @@ mod tests {
             key: key.into(),
             title: key.into(),
             last_update: t0(),
+            link: None,
+            sid: None,
             markets: markets.into_iter().map(|(k, outcomes)| RawMarket::new(k, outcomes)).collect(),
         }
     }

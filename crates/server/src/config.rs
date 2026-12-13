@@ -46,6 +46,14 @@ pub struct Config {
     pub ev_exclude_push_lines: bool,
     /// EXCLUDE_LIVE (default true): never surface bets on started events.
     pub exclude_live: bool,
+    /// Scheduled scans: local times (SCAN_TIMES) in SCAN_TZ.
+    pub scan_times: Vec<chrono::NaiveTime>,
+    pub scan_tz: chrono_tz::Tz,
+    pub scan_props: bool,
+    /// Empty = all tracked sports.
+    pub scan_sports: Vec<String>,
+    /// USER_STATE (e.g. `ga`): substituted for `{state}` in bet links.
+    pub user_state: String,
     // player props
     /// `PROP_MARKETS` (fallback for sports without a per-sport list).
     pub prop_markets: Vec<String>,
@@ -205,6 +213,14 @@ impl Config {
             odds_stale_secs: parse_num("ODDS_STALE_SECS", 300)?,
             ev_exclude_push_lines: parse_bool("EV_EXCLUDE_PUSH_LINES", true)?,
             exclude_live: parse_bool("EXCLUDE_LIVE", true)?,
+            scan_times: crate::schedule::parse_times(&var("SCAN_TIMES").unwrap_or_default()).map_err(anyhow::Error::msg)?,
+            scan_tz: {
+                let raw = var_or("SCAN_TZ", "America/New_York");
+                raw.parse::<chrono_tz::Tz>().map_err(|_| anyhow::anyhow!("SCAN_TZ: unknown IANA time zone {raw:?}"))?
+            },
+            scan_props: parse_bool("SCAN_PROPS", true)?,
+            scan_sports: list(&var("SCAN_SPORTS").unwrap_or_default()),
+            user_state: var("USER_STATE").unwrap_or_default().to_lowercase(),
             sport_prop_markets: HashMap::new(),
             prop_markets: var("PROP_MARKETS").map(|s| list(&s)).unwrap_or_default(),
             props_tiers: PropTiers {
@@ -238,6 +254,11 @@ impl Config {
     }
 
     /// EV engine configuration (default params; no query filters).
+    /// SCAN_TIMES as `HH:MM` strings.
+    pub fn scan_times_raw(&self) -> Vec<String> {
+        self.scan_times.iter().map(|t| t.format("%H:%M").to_string()).collect()
+    }
+
     pub fn ev_config(&self) -> EvConfig {
         EvConfig {
             min_ev_pct: self.ev_min_pct,
@@ -246,6 +267,7 @@ impl Config {
             stale_secs: self.odds_stale_secs,
             exclude_push_lines: self.ev_exclude_push_lines,
             exclude_live: self.exclude_live,
+            user_state: self.user_state.clone(),
             sharp_books: self.sharp_books.clone(),
             sharp_weight: self.sharp_weight,
             target_books: self.ev_target_books.clone(),

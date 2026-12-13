@@ -9,6 +9,7 @@ pub mod poller;
 pub mod refresh;
 pub mod provider;
 pub mod routes;
+pub mod schedule;
 pub mod screen;
 pub mod slipsvc;
 pub mod snapshot;

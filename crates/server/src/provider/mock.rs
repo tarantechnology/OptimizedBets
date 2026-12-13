@@ -901,6 +901,10 @@ impl MockSport {
                         price_american: if dfs { -122 } else { price(p * (1.0 + b.vig), !b.exact) },
                         point: Some(line),
                         description: Some(pr.player.to_string()),
+                        // mock betslip deep links on one book (exercise link precedence)
+                        link: (b.key == "fanduel")
+                            .then(|| format!("https://mock-{}.example/{{state}}/betslip?sel={}-{name}", b.key, pr.player.replace(' ', "_"))),
+                        sid: None,
                     };
                     bm.outcomes = vec![mk("Over", po), mk("Under", 1.0 - po)];
                     bm.last_update = Some(now - Duration::seconds(rng.random_range(0..90)));
@@ -950,7 +954,14 @@ impl MockSport {
                     last = last.max(bm.last_update);
                 }
                 if let Some(last) = last {
-                    books.push(RawBook { key: b.key.to_string(), title: b.title.to_string(), last_update: last, markets });
+                    books.push(RawBook {
+                        key: b.key.to_string(),
+                        title: b.title.to_string(),
+                        last_update: last,
+                        markets,
+                        link: None,
+                        sid: None,
+                    });
                 }
             }
             out.insert(ev.id.clone(), books);
@@ -983,8 +994,8 @@ impl MockSport {
                                 Some(RawMarket {
                                     key: MARKETS[mi].to_string(),
                                     last_update: bm.last_update,
-                                    fetched_at: None,
                                     outcomes: bm.outcomes.clone(),
+                                    ..RawMarket::default()
                                 })
                             })
                             .collect();
@@ -996,6 +1007,9 @@ impl MockSport {
                             title: b.title.to_string(),
                             last_update: last.unwrap_or(ev.commence),
                             markets,
+                            // mock event deep link on sportsbooks (none on DFS -> app URL)
+                            link: b.game.then(|| format!("https://mock-{}.example/{{state}}/event/{}", b.key, ev.id)),
+                            sid: b.game.then(|| format!("{}-{}", b.key, ev.id)),
                         })
                     })
                     .collect(),

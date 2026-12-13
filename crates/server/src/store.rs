@@ -219,6 +219,9 @@ pub struct Store {
     persist_lock: Arc<Mutex<()>>,
     /// Single-flight flag for manual scans (`refresh::refresh`).
     pub scan_busy: std::sync::atomic::AtomicBool,
+    /// Scheduled scans (SCAN_TIMES) and the next fire time, for /api/health.
+    scan_times: Vec<String>,
+    next_scan: Mutex<Option<DateTime<Utc>>>,
     health: ArcSwap<Bytes>,
     sports_bytes: ArcSwap<Bytes>,
     books_bytes: ArcSwap<Bytes>,
@@ -285,6 +288,8 @@ impl Store {
             snapshot_path: cfg.snapshot_path.clone(),
             persist_lock: Arc::new(Mutex::new(())),
             scan_busy: std::sync::atomic::AtomicBool::new(false),
+            scan_times: cfg.scan_times_raw(),
+            next_scan: Mutex::new(None),
             health: ArcSwap::from_pointee(Bytes::new()),
             sports_bytes: ArcSwap::from_pointee(Bytes::new()),
             books_bytes: ArcSwap::from_pointee(Bytes::new()),
@@ -445,6 +450,12 @@ impl Store {
         let started: HashSet<&str> =
             s.main.iter().filter(|e| e.commence_time <= now).map(|e| e.id.as_str()).collect();
         s.props.iter().filter(|(k, _)| !started.contains(k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()
+    }
+
+    /// Record the scheduler's next fire time and re-render health.
+    pub fn set_next_scan(&self, at: Option<DateTime<Utc>>) {
+        *self.next_scan.lock().unwrap_or_else(|e| e.into_inner()) = at;
+        self.refresh_health();
     }
 
     pub fn is_manual(&self) -> bool {
@@ -665,6 +676,8 @@ impl Store {
                 "auto"
             },
             locked_reason: locked,
+            next_scan: *self.next_scan.lock().unwrap_or_else(|e| e.into_inner()),
+            scan_times: self.scan_times.clone(),
             daily_budget: budget.daily,
             monthly_budget: budget.monthly,
             credits_month: credits.map(|c| c.month),

@@ -58,7 +58,7 @@ mod tests {
         let mut m = RawMarket::new("spreads", vec![RawOutcome::new("Away", -110, Some(-3.5))]);
         m.fetched_at = Some(t);
         m.last_update = Some(t);
-        let book = RawBook { key: "draftkings".into(), title: "DraftKings".into(), last_update: t, markets: vec![m] };
+        let book = RawBook { key: "draftkings".into(), title: "DraftKings".into(), last_update: t, markets: vec![m], link: None, sid: None };
         let ev = RawEvent {
             id: "e1".into(),
             sport_key: "basketball_nba".into(),

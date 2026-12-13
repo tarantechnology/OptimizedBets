@@ -36,6 +36,8 @@ pub struct EvConfig {
     /// EXCLUDE_LIVE: events with `commence_time <= now` produce no EV rows,
     /// slip legs, arbs, best prices or per-cell EV (no live bets).
     pub exclude_live: bool,
+    /// USER_STATE (lowercase), substituted for `{state}` in bet links.
+    pub user_state: String,
     pub sharp_books: Vec<String>,
     pub sharp_weight: f64,
     /// Output allowlist (empty = all books, with `target_filter_configured: false`).
@@ -61,6 +63,7 @@ impl Default for EvConfig {
             stale_secs: 300,
             exclude_push_lines: true,
             exclude_live: true,
+            user_state: String::new(),
             sharp_books: ["pinnacle", "circasports", "betonlineag", "lowvig", "betcris"]
                 .map(String::from)
                 .to_vec(),
@@ -212,6 +215,87 @@ pub struct EvOpportunity {
     pub sharp_reference: bool,
     pub insufficient_reference: bool,
     pub odds_timestamp: DateTime<Utc>,
+    /// Deep link: outcome (betslip) > market > event (book) > app URL.
+    pub link: Option<String>,
+    /// "betslip" | "market" | "event" | "app" (null with no link).
+    pub link_kind: Option<&'static str>,
+}
+
+// ---------------------------------------------------------------------------
+// bet links
+// ---------------------------------------------------------------------------
+
+/// Fallback app URLs (used when the upstream gives no link).
+pub const APP_LINKS: &[(&str, &str)] = &[
+    ("prizepicks", "https://app.prizepicks.com/"),
+    ("underdog", "https://underdogfantasy.com/pick-em/higher-lower"),
+    ("pick6", "https://pick6.draftkings.com/"),
+    ("fliff", "https://www.getfliff.com/"),
+];
+
+pub fn app_link(book: &str) -> Option<&'static str> {
+    APP_LINKS.iter().find(|(k, _)| *k == book).map(|(_, u)| *u)
+}
+
+/// Replace `{state}` (case-insensitive) with `state`. Returns None if the
+/// link needs a state and USER_STATE is not set (so the next fallback is used).
+pub fn sub_state(url: &str, state: &str) -> Option<String> {
+    let lower = url.to_ascii_lowercase();
+    if !lower.contains("{state}") {
+        return Some(url.to_string());
+    }
+    if state.is_empty() {
+        return None;
+    }
+    let mut out = String::with_capacity(url.len());
+    let mut i = 0;
+    while let Some(j) = lower[i..].find("{state}") {
+        out.push_str(&url[i..i + j]);
+        out.push_str(state);
+        i += j + "{state}".len();
+    }
+    out.push_str(&url[i..]);
+    Some(out)
+}
+
+/// Best link for one selection: outcome link (betslip) > market link >
+/// book/event link > built-in app URL. `{state}` -> USER_STATE.
+pub fn resolve_link(
+    book: &RawBook,
+    market: &str,
+    name: &str,
+    player: Option<&str>,
+    point: Option<f64>,
+    state: &str,
+) -> (Option<String>, Option<&'static str>) {
+    let usable = |l: &Option<String>| l.as_deref().filter(|u| !u.trim().is_empty()).and_then(|u| sub_state(u.trim(), state));
+    let same_point = |a: Option<f64>| match (a, point) {
+        (Some(x), Some(y)) => (x - y).abs() < 1e-9,
+        (None, None) => true,
+        _ => false,
+    };
+    for m in book.markets.iter().filter(|m| m.key == market) {
+        let outcome = m
+            .outcomes
+            .iter()
+            .find(|o| o.name == name && o.description.as_deref() == player && same_point(o.point))
+            .or_else(|| m.outcomes.iter().find(|o| o.name == name && o.description.as_deref() == player));
+        if let Some(l) = outcome.and_then(|o| usable(&o.link)) {
+            return (Some(l), Some("betslip"));
+        }
+        if outcome.is_some() {
+            if let Some(l) = usable(&m.link) {
+                return (Some(l), Some("market"));
+            }
+        }
+    }
+    if let Some(l) = usable(&book.link) {
+        return (Some(l), Some("event"));
+    }
+    match app_link(&book.key) {
+        Some(u) => (Some(u.to_string()), Some("app")),
+        None => (None, None),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -640,6 +724,7 @@ pub fn scan_opportunities<'a>(
                             continue;
                         }
                         let ref_count = f.refs.len();
+                        let link = resolve_link(book, market, name, player, point, &cfg.user_state);
                         out.push(EvOpportunity {
                             id,
                             sport: ev.sport_key.clone(),
@@ -680,6 +765,8 @@ pub fn scan_opportunities<'a>(
                             sharp_reference: f.sharp,
                             insufficient_reference: ref_count < cfg.recommended_ref_books || !f.sharp,
                             odds_timestamp: ts,
+                            link: link.0,
+                            link_kind: link.1,
                         });
                     }
                 }
@@ -725,7 +812,8 @@ pub const CSV_COLUMNS: &[&str] = &[
     "market", "market_label", "outcome", "player", "point", "bet", "book", "book_title", "book_type",
     "price_note", "offered_american",
     "offered_decimal", "offered_implied_prob", "fair_american", "fair_prob", "ev_pct", "kelly_pct",
-    "reference_books", "reference_count", "sharp_reference", "insufficient_reference", "odds_timestamp",
+    "reference_books", "reference_count", "sharp_reference", "insufficient_reference", "odds_timestamp", "link",
+    "link_kind",
 ];
 
 fn csv_field(out: &mut String, s: &str) {
@@ -748,7 +836,7 @@ pub fn to_csv(r: &EvReport) -> String {
     out.push_str(&CSV_COLUMNS.join(","));
     out.push('\n');
     for o in &r.opportunities {
-        let fields: [String; 31] = [
+        let fields: [String; 33] = [
             o.id.clone(),
             o.sport.clone(),
             o.sport_title.clone(),
@@ -780,6 +868,8 @@ pub fn to_csv(r: &EvReport) -> String {
             o.sharp_reference.to_string(),
             o.insufficient_reference.to_string(),
             ts(&o.odds_timestamp),
+            o.link.clone().unwrap_or_default(),
+            o.link_kind.unwrap_or_default().to_string(),
         ];
         for (i, f) in fields.iter().enumerate() {
             if i > 0 {
@@ -828,7 +918,7 @@ pub fn to_txt(r: &EvReport) -> String {
     );
     let _ = writeln!(
         out,
-        "{:>7} {:>6} {:<14} {:<22} {:<44} {:<16} {:<44} {:>7} {:>7} {:>7} {:>4} {:<5} {:<20}",
+        "{:>7} {:>6} {:<14} {:<22} {:<44} {:<16} {:<44} {:>7} {:>7} {:>7} {:>4} {:<5} {:<20} LINK",
         "EV%", "KELLY%", "BOOK", "SPORT", "EVENT", "MARKET", "BET", "ODDS", "FAIR", "FAIR_P", "REFS", "FLAGS", "START"
     );
     for o in &r.opportunities {
@@ -845,7 +935,7 @@ pub fn to_txt(r: &EvReport) -> String {
         );
         let _ = writeln!(
             out,
-            "{:>7.2} {:>6} {:<14} {:<22} {:<44} {:<16} {:<44} {:>7} {:>7} {:>7.4} {:>4} {:<5} {:<20}",
+            "{:>7.2} {:>6} {:<14} {:<22} {:<44} {:<16} {:<44} {:>7} {:>7} {:>7.4} {:>4} {:<5} {:<20} {}",
             o.ev_pct,
             o.kelly_pct.map(|k| format!("{k:.2}")).unwrap_or_else(|| "-".into()),
             clip(&o.book, 14),
@@ -858,7 +948,8 @@ pub fn to_txt(r: &EvReport) -> String {
             o.fair_prob,
             o.reference_count,
             flags,
-            ts(&o.commence_time)
+            ts(&o.commence_time),
+            o.link.as_deref().unwrap_or("-")
         );
     }
     out.push_str("# FLAGS: S=sharp book among references, I=insufficient reference, L=live, D=DFS (EV vs breakeven win prob; payout depends on entry type/multiplier), X=exchange (commission not modelled)\n");
@@ -884,6 +975,8 @@ mod tests {
             key: key.into(),
             title: key.to_uppercase(),
             last_update: now() - Duration::seconds(age_secs),
+            link: None,
+            sid: None,
             markets: vec![RawMarket::new(market, outs.iter().map(|(n, p, pt)| RawOutcome::new(*n, *p, *pt)).collect())],
         }
     }
@@ -1001,6 +1094,38 @@ mod tests {
         let c = EvConfig { exclude_push_lines: false, ..cfg() };
         let r = scan(&[event("basketball_nba", books)], &c, now());
         assert!(find(&r, "draftkings", "Over").unwrap().ev_pct > 0.0);
+    }
+
+    #[test]
+    fn state_substitution() {
+        assert_eq!(sub_state("https://x.com/{state}/e/1", "ga").as_deref(), Some("https://x.com/ga/e/1"));
+        assert_eq!(sub_state("https://{STATE}.x.com/{State}", "ga").as_deref(), Some("https://ga.x.com/ga"));
+        assert_eq!(sub_state("https://x.com/e/1", "").as_deref(), Some("https://x.com/e/1"));
+        assert_eq!(sub_state("https://x.com/{state}", ""), None, "needs USER_STATE");
+    }
+
+    #[test]
+    fn link_precedence() {
+        let mut b = book("fanduel", "spreads", &[("Away", -110, Some(-3.5)), ("Home", -110, Some(3.5))]);
+        let r = |b: &RawBook, st: &str| resolve_link(b, "spreads", "Away", None, Some(-3.5), st);
+        // nothing -> no app fallback for fanduel
+        assert_eq!(r(&b, "ga"), (None, None));
+        b.link = Some("https://fd/{state}/event".into());
+        assert_eq!(r(&b, "ga"), (Some("https://fd/ga/event".into()), Some("event")));
+        b.markets[0].link = Some("https://fd/market".into());
+        assert_eq!(r(&b, "ga"), (Some("https://fd/market".into()), Some("market")));
+        b.markets[0].outcomes[0].link = Some("https://fd/{state}/slip".into());
+        assert_eq!(r(&b, "ga"), (Some("https://fd/ga/slip".into()), Some("betslip")));
+        // without USER_STATE the {state} betslip link is skipped -> market link
+        assert_eq!(r(&b, ""), (Some("https://fd/market".into()), Some("market")));
+        // other outcome has no outcome link -> market link
+        assert_eq!(resolve_link(&b, "spreads", "Home", None, Some(3.5), "ga").1, Some("market"));
+        // DFS book without links -> app URL
+        let u = book("underdog", "spreads", &[("Away", -122, Some(-3.5))]);
+        assert_eq!(
+            resolve_link(&u, "spreads", "Away", None, Some(-3.5), "ga"),
+            (Some("https://underdogfantasy.com/pick-em/higher-lower".into()), Some("app"))
+        );
     }
 
     #[test]
@@ -1225,6 +1350,8 @@ mod tests {
             key: key.into(),
             title: key.into(),
             last_update: now() - Duration::seconds(10),
+            link: None,
+            sid: None,
             markets: vec![RawMarket::new(
                 "player_points",
                 outs.iter()

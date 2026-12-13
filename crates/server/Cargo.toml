@@ -26,3 +26,4 @@ anyhow = "1"
 thiserror = "2"
 rand = { version = "0.9", features = ["small_rng"] }
 fs2 = "0.4"
+chrono-tz = "0.10"

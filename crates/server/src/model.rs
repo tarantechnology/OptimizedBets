@@ -25,6 +25,12 @@ pub struct RawBook {
     pub title: String,
     pub last_update: DateTime<Utc>,
     pub markets: Vec<RawMarket>,
+    /// Upstream deep link (includeLinks=true): event page at this book.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    /// Upstream book-side id (includeSids=true).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sid: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -38,6 +44,10 @@ pub struct RawMarket {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fetched_at: Option<DateTime<Utc>>,
     pub outcomes: Vec<RawOutcome>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sid: Option<String>,
 }
 
 impl RawMarket {
@@ -55,6 +65,9 @@ pub struct RawOutcome {
     pub price_american: i32,
     pub point: Option<f64>,
     pub description: Option<String>,
+    /// Upstream betslip link for this selection (includeLinks=true).
+    pub link: Option<String>,
+    pub sid: Option<String>,
 }
 
 /// Accepts `description` and/or `player`.
@@ -68,28 +81,45 @@ struct RawOutcomeDe {
     description: Option<String>,
     #[serde(default)]
     player: Option<String>,
+    #[serde(default)]
+    link: Option<String>,
+    #[serde(default)]
+    sid: Option<String>,
 }
 
 impl From<RawOutcomeDe> for RawOutcome {
     fn from(d: RawOutcomeDe) -> Self {
-        Self { name: d.name, price_american: d.price_american, point: d.point, description: d.description.or(d.player) }
+        Self {
+            name: d.name,
+            price_american: d.price_american,
+            point: d.point,
+            description: d.description.or(d.player),
+            link: d.link,
+            sid: d.sid,
+        }
     }
 }
 
 impl RawOutcome {
     pub fn new(name: impl Into<String>, price_american: i32, point: Option<f64>) -> Self {
-        Self { name: name.into(), price_american, point, description: None }
+        Self { name: name.into(), price_american, point, description: None, link: None, sid: None }
     }
 }
 
 impl Serialize for RawOutcome {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = s.serialize_map(Some(5))?;
+        let mut m = s.serialize_map(None)?;
         m.serialize_entry("name", &self.name)?;
         m.serialize_entry("price_american", &self.price_american)?;
         m.serialize_entry("point", &self.point)?;
         m.serialize_entry("description", &self.description)?;
         m.serialize_entry("player", &self.description)?;
+        if let Some(l) = &self.link {
+            m.serialize_entry("link", l)?;
+        }
+        if let Some(sid) = &self.sid {
+            m.serialize_entry("sid", sid)?;
+        }
         m.end()
     }
 }
@@ -147,6 +177,9 @@ pub struct Cell {
     /// Quote is stale (book lagged its fetch by > ODDS_STALE_SECS) or a dead
     /// pregame line on a started game: shown, but never best / arb / EV.
     pub stale: bool,
+    /// Deep link (betslip > market > event > app URL) and its kind.
+    pub link: Option<String>,
+    pub link_kind: Option<&'static str>,
     /// Unrounded decimal price (internal).
     #[serde(skip)]
     pub decimal_raw: f64,
@@ -212,6 +245,10 @@ pub struct Health<'a> {
     /// Why paid calls are refused (mode "locked"), e.g. unreadable ledger.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locked_reason: Option<String>,
+    /// Next scheduled scan (SCAN_TIMES), RFC3339 or null.
+    pub next_scan: Option<DateTime<Utc>>,
+    /// SCAN_TIMES (`HH:MM`, in SCAN_TZ).
+    pub scan_times: Vec<String>,
     pub daily_budget: Option<i64>,
     pub monthly_budget: Option<i64>,
     pub credits_month: Option<i64>,
