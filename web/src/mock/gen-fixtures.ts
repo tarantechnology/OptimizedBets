@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOOK_TYPES, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive.ts';
+import { BOOK_TYPES, buildSlips, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive.ts';
 import type { Book, Health, Market, OddsEvent, OddsScreen, Outcome, Sport } from '../types';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -41,10 +41,11 @@ const BOOKS: Book[] = [
   { key: 'polymarket_us', title: 'Polymarket US', sharp: false },
   { key: 'underdog', title: 'Underdog', sharp: false },
   { key: 'prizepicks', title: 'PrizePicks', sharp: false },
+  { key: 'pick6', title: 'DraftKings Pick6', sharp: false },
 ];
 const EXCHANGES = new Set(['kalshi', 'polymarket_us']);
-const DFS = new Set(['underdog', 'prizepicks']);
-const PROP_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'williamhill_us', 'espnbet', 'fanatics', 'fliff', 'pinnacle', 'betonlineag', 'underdog', 'prizepicks'];
+const DFS = new Set(['underdog', 'prizepicks', 'pick6']);
+const PROP_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'williamhill_us', 'espnbet', 'fanatics', 'fliff', 'pinnacle', 'betonlineag', 'underdog', 'prizepicks', 'pick6'];
 // Player props: [sportKey, stat, mean line, sd, players per team]
 const PROPS: Record<string, { stats: [string, number, number][]; players: Record<string, string[]> }> = {
   basketball_nba: {
@@ -59,7 +60,7 @@ const PROPS: Record<string, { stats: [string, number, number][]; players: Record
     },
   },
   americanfootball_nfl: {
-    stats: [['Pass Yds', 255, 25], ['Rush Yds', 62, 15], ['Receptions', 5.5, 1.5]],
+    stats: [['Pass Yds', 255, 25], ['Rush Yds', 32, 12], ['Pass Attempts', 33, 3]],
     players: {
       'Kansas City Chiefs': ['Patrick Mahomes'], 'Buffalo Bills': ['Josh Allen'], 'Philadelphia Eagles': ['Jalen Hurts'],
       'Dallas Cowboys': ['Dak Prescott'], 'San Francisco 49ers': ['Brock Purdy'], 'Detroit Lions': ['Jared Goff'],
@@ -242,7 +243,7 @@ for (const def of SPORTS) {
           for (const [stat, mean, sd] of pd.stats) {
             if (stat === 'Rush Yds' && rnd() < 0.5) continue;
             const line = Math.floor(Math.max(0.5, mean + randn() * sd)) + 0.5;
-            const overP = clamp(0.5 + randn() * 0.03);
+            const overP = clamp(0.5 + randn() * 0.06);
             const rows = new Map<number, [Outcome, Outcome]>();
             for (const bk of PROP_BOOKS) {
               if (bk !== 'pinnacle' && rnd() < 0.15) continue;
@@ -282,18 +283,10 @@ for (const b of BOOKS) b.book_type = BOOK_TYPES[b.key] ?? 'sportsbook';
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'screens.json'), JSON.stringify({ generated_at: generatedAt, screens }));
-writeFileSync(
-  join(OUT, 'ev.json'),
-  JSON.stringify(
-    scanEv(screens, {
-      nowMs: base.getTime(),
-      bookTitles: new Map(BOOKS.map((b) => [b.key, b.title])),
-      sportTitles: new Map(sportsOut.map((s) => [s.key, s.title])),
-    }),
-    null,
-    1,
-  ),
-);
+const titles = new Map(BOOKS.map((b) => [b.key, b.title]));
+const scanOpts = { nowMs: base.getTime(), bookTitles: titles, sportTitles: new Map(sportsOut.map((s) => [s.key, s.title])) };
+writeFileSync(join(OUT, 'ev.json'), JSON.stringify(scanEv(screens, scanOpts), null, 1));
+writeFileSync(join(OUT, 'slips.json'), JSON.stringify(buildSlips(scanEv(screens, { ...scanOpts, minEv: -1000 }), titles), null, 1));
 writeFileSync(join(OUT, 'sports.json'), JSON.stringify(sportsOut, null, 2));
 writeFileSync(join(OUT, 'books.json'), JSON.stringify(BOOKS, null, 2));
 writeFileSync(join(OUT, 'health.json'), JSON.stringify(health, null, 2));

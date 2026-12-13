@@ -1475,3 +1475,93 @@ td.stale {
 .topbar {
   gap: 16px;
 }
+
+/* ---------- DFS slips ---------- */
+.slips-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.slip-section {
+  display: grid;
+  gap: 8px;
+}
+.slip-rule {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slip-none {
+  margin: 0;
+  font-size: 12px;
+}
+.slip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 10px;
+}
+.slip-card {
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  contain: layout style;
+}
+.slip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.slip-rank {
+  color: var(--dim);
+  font-weight: 700;
+}
+.slip-ev {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--green);
+}
+.slip-ev.neg {
+  color: var(--muted);
+}
+.slip-type {
+  color: var(--text);
+  font-weight: 600;
+}
+.slip-stat b {
+  color: var(--text);
+}
+.slip-legs {
+  margin: 8px 0 6px;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.leg-bet {
+  font-weight: 700;
+}
+.leg-fair {
+  color: #bbf7d0;
+}
+.leg-event {
+  font-size: 11.5px;
+}
+.slip-note {
+  margin: 0;
+  font-size: 11px;
+}

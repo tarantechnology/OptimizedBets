@@ -44,6 +44,7 @@ export function TopBar() {
       </a>
       <nav class="nav">
         {link('ev', '+EV Bets')}
+        {link('slips', 'DFS Slips')}
         {link('odds', 'Odds Screen')}
         {link('arbs', 'Arbitrage')}
       </nav>

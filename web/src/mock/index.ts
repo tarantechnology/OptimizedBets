@@ -11,7 +11,7 @@ import booksFx from './fixtures/books.json';
 import healthFx from './fixtures/health.json';
 import type { Health, Market, OddsScreen, Sport, Book } from '../types';
 import type { StreamLike } from '../lib/api';
-import { deriveArbs, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive';
+import { buildSlips, deriveArbs, makeCell, probToAmerican, recomputeEvent, scanEv } from './derive';
 
 const flag = (k: string) => new URLSearchParams(location.search).get(k);
 const MANUAL = flag('mockmode') !== 'auto';
@@ -140,6 +140,8 @@ const evEnvelope = (minEv = 0) => {
   return env;
 };
 
+const slipsEnvelope = () => buildSlips(evEnvelope(-1000), bookTitles);
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function sportsList(): Sport[] {
@@ -169,6 +171,15 @@ export async function mockFetch(path: string): Promise<unknown> {
         credits_month: creditsMonth,
         last_scan: new Date(lastScanMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),
       } satisfies Health;
+    case '/api/slips': {
+      const env = slipsEnvelope();
+      const book = q.get('book');
+      if (book) {
+        env.slips = env.slips.filter((s) => s.book === book);
+        env.rules = env.rules.filter((r) => r.book === book);
+      }
+      return env;
+    }
     case '/api/refresh/estimate':
       return estimate(q.get('sport') || 'all');
     case '/api/sports':
@@ -217,7 +228,12 @@ export function mockStream(url: string): StreamLike {
       return;
     }
     onOpen?.();
-    if (u.searchParams.get('arbs') === '1') {
+    if (u.searchParams.get('slips') === '1') {
+      const f = () => emit('slips', slipsEnvelope());
+      f();
+      evListeners.add(f);
+      unsub = () => evListeners.delete(f);
+    } else if (u.searchParams.get('arbs') === '1') {
       const f = () => emit('arbs', deriveArbs(screens.values()));
       f();
       evListeners.add(f);

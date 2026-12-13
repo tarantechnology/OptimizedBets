@@ -2,7 +2,7 @@
 // fair/ev) plus /api/ev and /api/arbs from raw cells. Mirrors CONTRACT.md rules.
 // Self-contained (type-only imports) so gen-fixtures.ts can run under
 // `node --experimental-strip-types`.
-import type { Arb, BookType, Cell, EvEnvelope, EvOpportunity, Market, OddsEvent, OddsScreen, Outcome, PriceRef } from '../types';
+import type { Arb, BookType, Cell, Slip, SlipRule, SlipsEnvelope, EvEnvelope, EvOpportunity, Market, OddsEvent, OddsScreen, Outcome, PriceRef } from '../types';
 
 export const SHARP_BOOKS = new Set(['pinnacle', 'circasports', 'betonlineag', 'lowvig', 'betcris']);
 
@@ -48,7 +48,53 @@ export const BOOK_TYPES: Record<string, BookType> = {
   prizepicks: 'dfs', underdog: 'dfs', pick6: 'dfs', dabble_us_dfs: 'dfs', parlayplay: 'dfs',
 };
 export const DFS_BREAKEVEN_PROB = 0.5421;
-export const DFS_PRICE_NOTE = `DFS pick'em: EV vs ${(DFS_BREAKEVEN_PROB * 100).toFixed(2)}% breakeven (6-pick flex); real payout depends on entry multiplier`;
+
+// ----- DFS slip rules (SLIP_RULES default from the contract, subset present in the mock) -----
+export const SLIP_RULES_STR = 'underdog:2:2=3;prizepicks:3:3=5;pick6:3:3=5';
+type Rule = Omit<SlipRule, 'breakeven_leg_prob'>;
+export function parseRules(s: string): Rule[] {
+  return s.split(';').filter(Boolean).map((part) => {
+    const [book, legs, pays] = part.split(':');
+    return { book, legs: Number(legs), payouts: pays.split(',').map((t) => t.split('=').map(Number) as [number, number]) };
+  });
+}
+/** P(k hits) for independent legs (Poisson-binomial). */
+function hitDist(probs: number[]): number[] {
+  let d = [1];
+  for (const p of probs) {
+    const n = new Array<number>(d.length + 1).fill(0);
+    d.forEach((x, k) => {
+      n[k] += x * (1 - p);
+      n[k + 1] += x * p;
+    });
+    d = n;
+  }
+  return d;
+}
+export function entryEv(probs: number[], rule: Rule): number {
+  const d = hitDist(probs);
+  return rule.payouts.reduce((a, [k, m]) => a + (d[k] ?? 0) * m, 0) - 1;
+}
+export function legBreakeven(rule: Rule): number {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (entryEv(new Array<number>(rule.legs).fill(mid), rule) < 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+export const SLIP_RULES: SlipRule[] = parseRules(SLIP_RULES_STR).map((r) => ({ ...r, breakeven_leg_prob: Math.round(legBreakeven(r) * 1e4) / 1e4 }));
+const RULE_BY_BOOK = new Map(SLIP_RULES.map((r) => [r.book, r]));
+/** Per-book DFS breakeven: the book's slip rule when one exists, else DFS_BREAKEVEN_PROB. */
+export const dfsBreakeven = (book: string) => RULE_BY_BOOK.get(book)?.breakeven_leg_prob ?? DFS_BREAKEVEN_PROB;
+export const dfsPriceNote = (book: string) => {
+  const r = RULE_BY_BOOK.get(book);
+  const be = (dfsBreakeven(book) * 100).toFixed(2);
+  return r
+    ? `DFS pick'em: EV vs ${be}% leg breakeven (${r.legs}-pick, pays ${r.payouts.map(([k, m]) => `${k}/${r.legs}=${m}x`).join(', ')}); payout multipliers vary — verify in app`
+    : `DFS pick'em: EV vs ${be}% breakeven; real payout depends on entry multiplier`;
+};
 export const EXCHANGE_PRICE_NOTE = 'Exchange fees not included';
 const isOver = (name: string) => name === 'Over' || / Over /.test(name);
 
@@ -206,7 +252,7 @@ function annotateCellEv(ev: OddsEvent, market: Exclude<Market, 'props'>): void {
       const r = leaveOneOut(g, b);
       if (!r) continue;
       const dfs = BOOK_TYPES[b] === 'dfs';
-      cs.forEach((c, i) => (c.ev_pct = round2((dfs ? r.fair[i] / DFS_BREAKEVEN_PROB - 1 : r.fair[i] * c.decimal - 1) * 100)));
+      cs.forEach((c, i) => (c.ev_pct = round2((dfs ? r.fair[i] / dfsBreakeven(b) - 1 : r.fair[i] * c.decimal - 1) * 100)));
     }
   }
 }
@@ -241,10 +287,11 @@ export function scanEv(screens: Iterable<OddsScreen>, o: ScanOpts = {}): EvEnvel
           cs.forEach((c, i) => {
             const fp = r.fair[i];
             const dfs = BOOK_TYPES[b] === 'dfs';
-            const evp = (dfs ? fp / DFS_BREAKEVEN_PROB - 1 : fp * c.decimal - 1) * 100;
+            const be = dfsBreakeven(b);
+            const evp = (dfs ? fp / be - 1 : fp * c.decimal - 1) * 100;
             if (evp < min) return;
             const bdec = c.decimal - 1;
-            const offAm = dfs ? probToAmerican(DFS_BREAKEVEN_PROB) : c.american;
+            const offAm = dfs ? probToAmerican(be) : c.american;
             const outcome = prop ? (i === 0 ? prop.side : ev.outcomes[1].name.includes(' Under ') ? 'Under' : 'No') : ev.outcomes[i].name;
             const mkey = prop ? prop.key : market;
             const bt = BOOK_TYPES[b] ?? 'sportsbook';
@@ -268,10 +315,10 @@ export function scanEv(screens: Iterable<OddsScreen>, o: ScanOpts = {}): EvEnvel
               book: b,
               book_title: o.bookTitles?.get(b) ?? b,
               book_type: bt,
-              price_note: bt === 'dfs' ? DFS_PRICE_NOTE : bt === 'exchange' ? EXCHANGE_PRICE_NOTE : null,
+              price_note: bt === 'dfs' ? dfsPriceNote(b) : bt === 'exchange' ? EXCHANGE_PRICE_NOTE : null,
               offered_american: offAm,
-              offered_decimal: round2(dfs ? 1 / DFS_BREAKEVEN_PROB : c.decimal),
-              offered_implied_prob: dfs ? DFS_BREAKEVEN_PROB : Math.round((1 / c.decimal) * 1e4) / 1e4,
+              offered_decimal: round2(dfs ? 1 / be : c.decimal),
+              offered_implied_prob: dfs ? be : Math.round((1 / c.decimal) * 1e4) / 1e4,
               fair_american: probToAmerican(fp),
               fair_prob: Math.round(fp * 1e4) / 1e4,
               ev_pct: round2(evp),
@@ -365,4 +412,49 @@ export function deriveArbs(screens: Iterable<OddsScreen>): Arb[] {
     }
   }
   return out.sort((a, b) => b.profit_pct - a.profit_pct);
+}
+
+// ---------- DFS slip builder ----------
+export function buildSlips(env: EvEnvelope, bookTitles?: Map<string, string>, opts = { maxCandidates: 15, topN: 10, minEv: 0 }): SlipsEnvelope {
+  const slips: Slip[] = [];
+  for (const rule of SLIP_RULES) {
+    const cands = env.opportunities
+      .filter((o) => o.book === rule.book && o.player && !o.insufficient_reference)
+      .sort((a, b) => b.fair_prob - a.fair_prob)
+      .slice(0, opts.maxCandidates);
+    const found: Slip[] = [];
+    const pick = (start: number, chosen: typeof cands) => {
+      if (chosen.length === rule.legs) {
+        const probs = chosen.map((c) => c.fair_prob);
+        const ev = entryEv(probs, rule) * 100;
+        if (ev < opts.minEv) return;
+        const all = probs.reduce((a, p) => a * p, 1);
+        found.push({
+          book: rule.book,
+          book_title: bookTitles?.get(rule.book) ?? rule.book,
+          entry_type: `${rule.legs}-pick ${rule.payouts.length > 1 ? 'flex' : 'power'}`,
+          ev_pct: round2(ev),
+          hit_prob_all: Math.round(all * 1e4) / 1e4,
+          expected_return_multiple: round2(ev / 100 + 1),
+          breakeven_leg_prob: rule.breakeven_leg_prob,
+          legs: chosen.map((c) => ({
+            bet: c.bet, player: c.player, market: c.market, point: c.point, outcome: c.outcome, event: c.event,
+            commence_time: c.commence_time, fair_prob: c.fair_prob, fair_american: c.fair_american,
+            reference_count: c.reference_count, sharp_reference: c.sharp_reference,
+          })),
+        });
+        return;
+      }
+      for (let i = start; i < cands.length; i++) {
+        const c = cands[i];
+        // distinct players and distinct games (independence assumption)
+        if (chosen.some((x) => x.player === c.player || x.event_id === c.event_id)) continue;
+        pick(i + 1, [...chosen, c]);
+      }
+    };
+    pick(0, []);
+    found.sort((a, b) => b.ev_pct - a.ev_pct || a.legs.map((l) => l.bet).join().localeCompare(b.legs.map((l) => l.bet).join()));
+    slips.push(...found.slice(0, opts.topN));
+  }
+  return { generated_at: env.generated_at, scan_age_secs: env.scan_age_secs ?? null, rules: SLIP_RULES, slips };
 }

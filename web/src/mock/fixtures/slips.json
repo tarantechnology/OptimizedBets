@@ -1,0 +1,1411 @@
+{
+ "generated_at": "2026-12-13T21:00:00Z",
+ "scan_age_secs": null,
+ "rules": [
+  {
+   "book": "underdog",
+   "legs": 2,
+   "payouts": [
+    [
+     2,
+     3
+    ]
+   ],
+   "breakeven_leg_prob": 0.5774
+  },
+  {
+   "book": "prizepicks",
+   "legs": 3,
+   "payouts": [
+    [
+     3,
+     5
+    ]
+   ],
+   "breakeven_leg_prob": 0.5848
+  },
+  {
+   "book": "pick6",
+   "legs": 3,
+   "payouts": [
+    [
+     3,
+     5
+    ]
+   ],
+   "breakeven_leg_prob": 0.5848
+  }
+ ],
+ "slips": [
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 32.78,
+   "hit_prob_all": 0.4426,
+   "expected_return_multiple": 1.33,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6468,
+     "fair_american": -183,
+     "reference_count": 11,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 31.82,
+   "hit_prob_all": 0.4394,
+   "expected_return_multiple": 1.32,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Chet Holmgren Over 4.5 Rebounds",
+     "player": "Chet Holmgren",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6421,
+     "fair_american": -179,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 28.94,
+   "hit_prob_all": 0.4298,
+   "expected_return_multiple": 1.29,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Stephen Curry Over 8.5 Rebounds",
+     "player": "Stephen Curry",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Over",
+     "event": "Golden State Warriors @ Phoenix Suns",
+     "commence_time": "2026-12-13T22:10:00Z",
+     "fair_prob": 0.6281,
+     "fair_american": -169,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 27.42,
+   "hit_prob_all": 0.4247,
+   "expected_return_multiple": 1.27,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Tua Tagovailoa Under 35.5 Pass Attempts",
+     "player": "Tua Tagovailoa",
+     "market": "player_pass_attempts",
+     "point": 35.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6207,
+     "fair_american": -164,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 26.66,
+   "hit_prob_all": 0.4222,
+   "expected_return_multiple": 1.27,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Devin Booker Under 8.5 Points",
+     "player": "Devin Booker",
+     "market": "player_points",
+     "point": 8.5,
+     "outcome": "Under",
+     "event": "Golden State Warriors @ Phoenix Suns",
+     "commence_time": "2026-12-13T22:10:00Z",
+     "fair_prob": 0.617,
+     "fair_american": -161,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 26.17,
+   "hit_prob_all": 0.4206,
+   "expected_return_multiple": 1.26,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Shai Gilgeous-Alexander Over 18.5 Points",
+     "player": "Shai Gilgeous-Alexander",
+     "market": "player_points",
+     "point": 18.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6146,
+     "fair_american": -159,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 25.8,
+   "hit_prob_all": 0.4193,
+   "expected_return_multiple": 1.26,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 8.5 Rebounds",
+     "player": "Kyrie Irving",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6128,
+     "fair_american": -158,
+     "reference_count": 10,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 24.92,
+   "hit_prob_all": 0.4164,
+   "expected_return_multiple": 1.25,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6843,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Luka Doncic Under 5.5 Assists",
+     "player": "Luka Doncic",
+     "market": "player_assists",
+     "point": 5.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6085,
+     "fair_american": -155,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 24.59,
+   "hit_prob_all": 0.4153,
+   "expected_return_multiple": 1.25,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6468,
+     "fair_american": -183,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Chet Holmgren Over 4.5 Rebounds",
+     "player": "Chet Holmgren",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6421,
+     "fair_american": -179,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "underdog",
+   "book_title": "Underdog",
+   "entry_type": "2-pick power",
+   "ev_pct": 24.09,
+   "hit_prob_all": 0.4136,
+   "expected_return_multiple": 1.24,
+   "breakeven_leg_prob": 0.5774,
+   "legs": [
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6468,
+     "fair_american": -183,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Joe Burrow Under 262.5 Pass Yds",
+     "player": "Joe Burrow",
+     "market": "player_pass_yds",
+     "point": 262.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.6395,
+     "fair_american": -177,
+     "reference_count": 7,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 44.47,
+   "hit_prob_all": 0.2889,
+   "expected_return_multiple": 1.44,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jordan Love Under 28.5 Pass Attempts",
+     "player": "Jordan Love",
+     "market": "player_pass_attempts",
+     "point": 28.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6548,
+     "fair_american": -190,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6442,
+     "fair_american": -181,
+     "reference_count": 11,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 43.89,
+   "hit_prob_all": 0.2878,
+   "expected_return_multiple": 1.44,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jordan Love Under 28.5 Pass Attempts",
+     "player": "Jordan Love",
+     "market": "player_pass_attempts",
+     "point": 28.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6548,
+     "fair_american": -190,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Chet Holmgren Over 4.5 Rebounds",
+     "player": "Chet Holmgren",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6416,
+     "fair_american": -179,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 41.56,
+   "hit_prob_all": 0.2831,
+   "expected_return_multiple": 1.42,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6442,
+     "fair_american": -181,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Chet Holmgren Over 4.5 Rebounds",
+     "player": "Chet Holmgren",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6416,
+     "fair_american": -179,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 40.98,
+   "hit_prob_all": 0.282,
+   "expected_return_multiple": 1.41,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jordan Love Under 28.5 Pass Attempts",
+     "player": "Jordan Love",
+     "market": "player_pass_attempts",
+     "point": 28.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6548,
+     "fair_american": -190,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Stephen Curry Over 8.5 Rebounds",
+     "player": "Stephen Curry",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Over",
+     "event": "Golden State Warriors @ Phoenix Suns",
+     "commence_time": "2026-12-13T22:10:00Z",
+     "fair_prob": 0.6286,
+     "fair_american": -169,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 38.69,
+   "hit_prob_all": 0.2774,
+   "expected_return_multiple": 1.39,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6442,
+     "fair_american": -181,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Stephen Curry Over 8.5 Rebounds",
+     "player": "Stephen Curry",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Over",
+     "event": "Golden State Warriors @ Phoenix Suns",
+     "commence_time": "2026-12-13T22:10:00Z",
+     "fair_prob": 0.6286,
+     "fair_american": -169,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 38.13,
+   "hit_prob_all": 0.2763,
+   "expected_return_multiple": 1.38,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Chet Holmgren Over 4.5 Rebounds",
+     "player": "Chet Holmgren",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6416,
+     "fair_american": -179,
+     "reference_count": 9,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Stephen Curry Over 8.5 Rebounds",
+     "player": "Stephen Curry",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Over",
+     "event": "Golden State Warriors @ Phoenix Suns",
+     "commence_time": "2026-12-13T22:10:00Z",
+     "fair_prob": 0.6286,
+     "fair_american": -169,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 37.79,
+   "hit_prob_all": 0.2756,
+   "expected_return_multiple": 1.38,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jordan Love Under 28.5 Pass Attempts",
+     "player": "Jordan Love",
+     "market": "player_pass_attempts",
+     "point": 28.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6548,
+     "fair_american": -190,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 16.5 Points",
+     "player": "Kyrie Irving",
+     "market": "player_points",
+     "point": 16.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6144,
+     "fair_american": -159,
+     "reference_count": 7,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 35.56,
+   "hit_prob_all": 0.2711,
+   "expected_return_multiple": 1.36,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6442,
+     "fair_american": -181,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 16.5 Points",
+     "player": "Kyrie Irving",
+     "market": "player_points",
+     "point": 16.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6144,
+     "fair_american": -159,
+     "reference_count": 7,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 35.32,
+   "hit_prob_all": 0.2706,
+   "expected_return_multiple": 1.35,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Jordan Love Under 28.5 Pass Attempts",
+     "player": "Jordan Love",
+     "market": "player_pass_attempts",
+     "point": 28.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6548,
+     "fair_american": -190,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6442,
+     "fair_american": -181,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Chet Holmgren Over 4.5 Rebounds",
+     "player": "Chet Holmgren",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Over",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6416,
+     "fair_american": -179,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "prizepicks",
+   "book_title": "PrizePicks",
+   "entry_type": "3-pick power",
+   "ev_pct": 34.27,
+   "hit_prob_all": 0.2685,
+   "expected_return_multiple": 1.34,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -218,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jordan Love Under 28.5 Pass Attempts",
+     "player": "Jordan Love",
+     "market": "player_pass_attempts",
+     "point": 28.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6548,
+     "fair_american": -190,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jared Goff Over 270.5 Pass Yds",
+     "player": "Jared Goff",
+     "market": "player_pass_yds",
+     "point": 270.5,
+     "outcome": "Over",
+     "event": "San Francisco 49ers @ Detroit Lions",
+     "commence_time": "2026-12-14T20:10:00Z",
+     "fair_prob": 0.5987,
+     "fair_american": -149,
+     "reference_count": 10,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 43.59,
+   "hit_prob_all": 0.2872,
+   "expected_return_multiple": 1.44,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Evan Mobley Over 1.5 Assists",
+     "player": "Evan Mobley",
+     "market": "player_assists",
+     "point": 1.5,
+     "outcome": "Over",
+     "event": "Cleveland Cavaliers @ Minnesota Timberwolves",
+     "commence_time": "2026-12-14T22:10:00Z",
+     "fair_prob": 0.6496,
+     "fair_american": -185,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6454,
+     "fair_american": -182,
+     "reference_count": 11,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 37.85,
+   "hit_prob_all": 0.2757,
+   "expected_return_multiple": 1.38,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Evan Mobley Over 1.5 Assists",
+     "player": "Evan Mobley",
+     "market": "player_assists",
+     "point": 1.5,
+     "outcome": "Over",
+     "event": "Cleveland Cavaliers @ Minnesota Timberwolves",
+     "commence_time": "2026-12-14T22:10:00Z",
+     "fair_prob": 0.6496,
+     "fair_american": -185,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Tua Tagovailoa Under 35.5 Pass Attempts",
+     "player": "Tua Tagovailoa",
+     "market": "player_pass_attempts",
+     "point": 35.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6196,
+     "fair_american": -163,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 36.96,
+   "hit_prob_all": 0.2739,
+   "expected_return_multiple": 1.37,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6454,
+     "fair_american": -182,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Tua Tagovailoa Under 35.5 Pass Attempts",
+     "player": "Tua Tagovailoa",
+     "market": "player_pass_attempts",
+     "point": 35.5,
+     "outcome": "Under",
+     "event": "Green Bay Packers @ Miami Dolphins",
+     "commence_time": "2026-12-15T20:10:00Z",
+     "fair_prob": 0.6196,
+     "fair_american": -163,
+     "reference_count": 8,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 36.07,
+   "hit_prob_all": 0.2721,
+   "expected_return_multiple": 1.36,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Evan Mobley Over 1.5 Assists",
+     "player": "Evan Mobley",
+     "market": "player_assists",
+     "point": 1.5,
+     "outcome": "Over",
+     "event": "Cleveland Cavaliers @ Minnesota Timberwolves",
+     "commence_time": "2026-12-14T22:10:00Z",
+     "fair_prob": 0.6496,
+     "fair_american": -185,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 16.5 Points",
+     "player": "Kyrie Irving",
+     "market": "player_points",
+     "point": 16.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6116,
+     "fair_american": -157,
+     "reference_count": 7,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 36.07,
+   "hit_prob_all": 0.2721,
+   "expected_return_multiple": 1.36,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Evan Mobley Over 1.5 Assists",
+     "player": "Evan Mobley",
+     "market": "player_assists",
+     "point": 1.5,
+     "outcome": "Over",
+     "event": "Cleveland Cavaliers @ Minnesota Timberwolves",
+     "commence_time": "2026-12-14T22:10:00Z",
+     "fair_prob": 0.6496,
+     "fair_american": -185,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 8.5 Rebounds",
+     "player": "Kyrie Irving",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6116,
+     "fair_american": -157,
+     "reference_count": 10,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 35.19,
+   "hit_prob_all": 0.2704,
+   "expected_return_multiple": 1.35,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6454,
+     "fair_american": -182,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 16.5 Points",
+     "player": "Kyrie Irving",
+     "market": "player_points",
+     "point": 16.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6116,
+     "fair_american": -157,
+     "reference_count": 7,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 35.19,
+   "hit_prob_all": 0.2704,
+   "expected_return_multiple": 1.35,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6454,
+     "fair_american": -182,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Kyrie Irving Under 8.5 Rebounds",
+     "player": "Kyrie Irving",
+     "market": "player_rebounds",
+     "point": 8.5,
+     "outcome": "Under",
+     "event": "Dallas Mavericks @ Oklahoma City Thunder",
+     "commence_time": "2026-12-13T23:40:00Z",
+     "fair_prob": 0.6116,
+     "fair_american": -157,
+     "reference_count": 10,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 32.63,
+   "hit_prob_all": 0.2653,
+   "expected_return_multiple": 1.33,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Evan Mobley Over 1.5 Assists",
+     "player": "Evan Mobley",
+     "market": "player_assists",
+     "point": 1.5,
+     "outcome": "Over",
+     "event": "Cleveland Cavaliers @ Minnesota Timberwolves",
+     "commence_time": "2026-12-14T22:10:00Z",
+     "fair_prob": 0.6496,
+     "fair_american": -185,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Anthony Davis Under 4.5 Rebounds",
+     "player": "Anthony Davis",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Under",
+     "event": "Boston Celtics @ Los Angeles Lakers",
+     "commence_time": "2026-12-13T19:48:00Z",
+     "fair_prob": 0.5961,
+     "fair_american": -148,
+     "reference_count": 6,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 31.77,
+   "hit_prob_all": 0.2635,
+   "expected_return_multiple": 1.32,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Jalen Brunson Over 5.5 Rebounds",
+     "player": "Jalen Brunson",
+     "market": "player_rebounds",
+     "point": 5.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.6454,
+     "fair_american": -182,
+     "reference_count": 11,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Anthony Davis Under 4.5 Rebounds",
+     "player": "Anthony Davis",
+     "market": "player_rebounds",
+     "point": 4.5,
+     "outcome": "Under",
+     "event": "Boston Celtics @ Los Angeles Lakers",
+     "commence_time": "2026-12-13T19:48:00Z",
+     "fair_prob": 0.5961,
+     "fair_american": -148,
+     "reference_count": 6,
+     "sharp_reference": true
+    }
+   ]
+  },
+  {
+   "book": "pick6",
+   "book_title": "DraftKings Pick6",
+   "entry_type": "3-pick power",
+   "ev_pct": 30.58,
+   "hit_prob_all": 0.2612,
+   "expected_return_multiple": 1.31,
+   "breakeven_leg_prob": 0.5848,
+   "legs": [
+    {
+     "bet": "Joe Burrow Under 32.5 Pass Attempts",
+     "player": "Joe Burrow",
+     "market": "player_pass_attempts",
+     "point": 32.5,
+     "outcome": "Under",
+     "event": "Baltimore Ravens @ Cincinnati Bengals",
+     "commence_time": "2026-12-14T23:40:00Z",
+     "fair_prob": 0.685,
+     "fair_american": -217,
+     "reference_count": 10,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Evan Mobley Over 1.5 Assists",
+     "player": "Evan Mobley",
+     "market": "player_assists",
+     "point": 1.5,
+     "outcome": "Over",
+     "event": "Cleveland Cavaliers @ Minnesota Timberwolves",
+     "commence_time": "2026-12-14T22:10:00Z",
+     "fair_prob": 0.6496,
+     "fair_american": -185,
+     "reference_count": 7,
+     "sharp_reference": true
+    },
+    {
+     "bet": "Karl-Anthony Towns Over 23.5 Points",
+     "player": "Karl-Anthony Towns",
+     "market": "player_points",
+     "point": 23.5,
+     "outcome": "Over",
+     "event": "New York Knicks @ Miami Heat",
+     "commence_time": "2026-12-13T22:40:00Z",
+     "fair_prob": 0.5869,
+     "fair_american": -142,
+     "reference_count": 9,
+     "sharp_reference": true
+    }
+   ]
+  }
+ ]
+}

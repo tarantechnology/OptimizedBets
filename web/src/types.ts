@@ -175,3 +175,44 @@ export interface Arb {
   profit_pct: number;
   legs: ArbLeg[];
 }
+
+// ---------- DFS slip builder (CONTRACT "DFS slip builder") ----------
+export interface SlipRule {
+  book: string;
+  legs: number;
+  /** [hits, multiplier] tiers; power = single tier */
+  payouts: [number, number][];
+  breakeven_leg_prob: number;
+}
+
+export interface SlipLeg {
+  bet: string;
+  player: string | null;
+  market: MarketKey;
+  point: number | null;
+  outcome: string;
+  event: string;
+  commence_time: string;
+  fair_prob: number;
+  fair_american: number;
+  reference_count: number;
+  sharp_reference: boolean;
+}
+
+export interface Slip {
+  book: string;
+  book_title: string;
+  entry_type: string;
+  ev_pct: number;
+  hit_prob_all: number;
+  expected_return_multiple: number;
+  breakeven_leg_prob: number;
+  legs: SlipLeg[];
+}
+
+export interface SlipsEnvelope {
+  generated_at: string;
+  scan_age_secs?: number | null;
+  rules: SlipRule[];
+  slips: Slip[];
+}

@@ -112,5 +112,11 @@
     "title": "PrizePicks",
     "sharp": false,
     "book_type": "dfs"
+  },
+  {
+    "key": "pick6",
+    "title": "DraftKings Pick6",
+    "sharp": false,
+    "book_type": "dfs"
   }
 ]

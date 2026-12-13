@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 
-export type Page = 'odds' | 'ev' | 'arbs';
+export type Page = 'odds' | 'ev' | 'slips' | 'arbs';
 export interface Route {
   page: Page;
   params: URLSearchParams;
@@ -10,7 +10,7 @@ function parse(): Route {
   const h = location.hash.replace(/^#/, '');
   const [path, qs = ''] = h.split('?');
   const seg = path.split('/').filter(Boolean)[0];
-  const page: Page = seg === 'odds' || seg === 'arbs' ? seg : 'ev';
+  const page: Page = seg === 'odds' || seg === 'arbs' || seg === 'slips' ? seg : 'ev';
   return { page, params: new URLSearchParams(qs) };
 }
 

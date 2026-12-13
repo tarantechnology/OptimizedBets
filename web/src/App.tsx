@@ -8,6 +8,7 @@ import { defaultSport } from './state/meta';
 
 const OddsPage = lazy(() => import('./pages/OddsPage'));
 const ArbPage = lazy(() => import('./pages/ArbPage'));
+const SlipsPage = lazy(() => import('./pages/SlipsPage'));
 
 export default function App() {
   const activeSport = createMemo(() => route().params.get('sport') || (route().page === 'odds' ? defaultSport() : 'all'));
@@ -20,6 +21,9 @@ export default function App() {
           <Switch fallback={<EvPage />}>
             <Match when={route().page === 'odds'}>
               <OddsPage />
+            </Match>
+            <Match when={route().page === 'slips'}>
+              <SlipsPage />
             </Match>
             <Match when={route().page === 'arbs'}>
               <ArbPage />
