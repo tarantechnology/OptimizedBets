@@ -78,12 +78,25 @@ fn merge(main: &[RawEvent], props: &PropMap) -> Vec<RawEvent> {
             let mut e = e.clone();
             if let Some(pbooks) = props.get(&e.id) {
                 for pb in pbooks {
+                    // Prop markets keep their own fetched_at, and carry their
+                    // own last_update so the game book's timestamp is not
+                    // bumped (odds_timestamp stays honest per row).
+                    let markets = pb.markets.iter().cloned().map(|mut m| {
+                        m.last_update.get_or_insert(pb.last_update);
+                        m
+                    });
                     match e.books.iter_mut().find(|b| b.key == pb.key) {
                         Some(b) => {
-                            b.markets.extend(pb.markets.iter().cloned());
-                            b.last_update = b.last_update.max(pb.last_update);
+                            for m in &mut b.markets {
+                                m.last_update.get_or_insert(b.last_update);
+                            }
+                            b.markets.extend(markets);
                         }
-                        None => e.books.push(pb.clone()),
+                        None => {
+                            let mut nb = pb.clone();
+                            nb.markets = markets.collect();
+                            e.books.push(nb);
+                        }
                     }
                 }
             }
@@ -116,6 +129,41 @@ impl EvRendered {
     fn new(r: &EvReport) -> Self {
         Self { json: Bytes::from(ev::to_json(r)), csv: Bytes::from(ev::to_csv(r)), txt: Bytes::from(ev::to_txt(r)) }
     }
+}
+
+/// Re-stamp a cached JSON report whose first two keys are `generated_at`
+/// (string) and `scan_age_secs` (number/null) without re-serialising it:
+/// only those two values change, the rest of the bytes are shared.
+pub fn restamp_json(b: &Bytes, now: DateTime<Utc>, scan_age: Option<i64>) -> Bytes {
+    let commas: Vec<usize> = b.iter().enumerate().filter(|(_, c)| **c == b',').map(|(i, _)| i).take(2).collect();
+    let head_ok = b.starts_with(br#"{"generated_at":""#);
+    let tail = match (head_ok, commas.as_slice()) {
+        (true, [_, second]) if b[..*second].windows(16).any(|w| w == br#""scan_age_secs":"#) => b.slice(*second..),
+        _ => return b.clone(),
+    };
+    let head = format!(
+        r#"{{"generated_at":{},"scan_age_secs":{}"#,
+        serde_json::to_string(&now).unwrap_or_default(),
+        scan_age.map_or("null".to_string(), |a| a.to_string())
+    );
+    let mut out = BytesMut::with_capacity(head.len() + tail.len());
+    out.extend_from_slice(head.as_bytes());
+    out.extend_from_slice(&tail);
+    out.freeze()
+}
+
+/// Re-stamp the `generated_at=...` token on the first line of a cached text report.
+pub fn restamp_txt(b: &Bytes, now: DateTime<Utc>) -> Bytes {
+    let nl = b.iter().position(|c| *c == b'\n').unwrap_or(b.len());
+    let first = String::from_utf8_lossy(&b[..nl]);
+    let Some(i) = first.find("generated_at=") else { return b.clone() };
+    let start = i + "generated_at=".len();
+    let end = first[start..].find(char::is_whitespace).map_or(first.len(), |e| start + e);
+    let head = format!("{}{}{}", &first[..start], now.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), &first[end..]);
+    let mut out = BytesMut::with_capacity(b.len() + 8);
+    out.extend_from_slice(head.as_bytes());
+    out.extend_from_slice(&b[nl..]);
+    out.freeze()
 }
 
 #[derive(Serialize)]
@@ -169,6 +217,8 @@ pub struct Store {
     manual: bool,
     snapshot_path: std::path::PathBuf,
     persist_lock: Arc<Mutex<()>>,
+    /// Single-flight flag for manual scans (`refresh::refresh`).
+    pub scan_busy: std::sync::atomic::AtomicBool,
     health: ArcSwap<Bytes>,
     sports_bytes: ArcSwap<Bytes>,
     books_bytes: ArcSwap<Bytes>,
@@ -234,6 +284,7 @@ impl Store {
             manual: cfg.manual(),
             snapshot_path: cfg.snapshot_path.clone(),
             persist_lock: Arc::new(Mutex::new(())),
+            scan_busy: std::sync::atomic::AtomicBool::new(false),
             health: ArcSwap::from_pointee(Bytes::new()),
             sports_bytes: ArcSwap::from_pointee(Bytes::new()),
             books_bytes: ArcSwap::from_pointee(Bytes::new()),
@@ -258,6 +309,23 @@ impl Store {
     pub fn ev_default(&self) -> Arc<EvRendered> {
         self.ev.load_full()
     }
+    /// Default `/api/ev` body. Manual mode serves the per-scan cache with only
+    /// `generated_at` / `scan_age_secs` patched (no recompute per request).
+    pub fn ev_default_body(&self, csv: bool, txt: bool) -> Bytes {
+        let r = self.ev.load();
+        if csv {
+            return r.csv.clone();
+        }
+        if !self.manual {
+            return if txt { r.txt.clone() } else { r.json.clone() };
+        }
+        let now = Utc::now();
+        if txt {
+            restamp_txt(&r.txt, now)
+        } else {
+            restamp_json(&r.json, now, self.last_scan().map(|t| (now - t).num_seconds().max(0)))
+        }
+    }
     pub fn ev_config(&self) -> &EvConfig {
         &self.ev_cfg
     }
@@ -279,14 +347,16 @@ impl Store {
     /// manual mode (then re-rendered with a live `scan_age_secs`).
     pub fn slips(&self, book: Option<&str>, txt: bool) -> Bytes {
         let c = self.slips.load();
-        if book.is_none() && !self.manual {
-            return if txt { c.txt.clone() } else { c.json.clone() };
-        }
-        let mut r = match book {
-            Some(b) => c.report.for_book(b),
-            None => c.report.clone(),
-        };
         let now = Utc::now();
+        if book.is_none() {
+            if !self.manual {
+                return if txt { c.txt.clone() } else { c.json.clone() };
+            }
+            // manual: cached bytes, only generated_at / scan_age_secs patched
+            let age = self.last_scan().map(|t| (now - t).num_seconds().max(0));
+            return if txt { restamp_txt(&c.txt, now) } else { restamp_json(&c.json, now, age) };
+        }
+        let mut r = c.report.for_book(book.unwrap_or_default());
         r.scan_age_secs = self.last_scan().map(|t| (now - t).num_seconds().max(0));
         r.generated_at = now;
         if txt {
@@ -422,17 +492,19 @@ impl Store {
                 Some((k.clone(), SportSnap { scanned_at: s.last_poll?, main: (*s.main).clone(), props: (*s.props).clone() }))
             })
             .collect();
-        Snapshot { saved_at: Some(Utc::now()), ledger: self.quota.entries(), sports }
+        Snapshot { saved_at: Some(Utc::now()), ledger: Vec::new(), sports }
     }
 
     /// Write the snapshot to SNAPSHOT_PATH in the background.
+    /// The snapshot is taken INSIDE the persist lock, so writes land in the
+    /// order their state was captured (a slower earlier write can never
+    /// overwrite a newer one).
     pub fn persist(self: &Arc<Self>) {
-        let snap = self.snapshot();
-        let path = self.snapshot_path.clone();
-        let lock = Arc::clone(&self.persist_lock);
+        let me = Arc::clone(self);
         tokio::task::spawn_blocking(move || {
-            let _g = lock.lock().unwrap_or_else(|e| e.into_inner());
-            if let Err(e) = snapshot::save(&path, &snap) {
+            let _g = me.persist_lock.lock().unwrap_or_else(|e| e.into_inner());
+            let snap = me.snapshot();
+            if let Err(e) = snapshot::save(&me.snapshot_path, &snap) {
                 tracing::warn!(error = %e, "failed to write snapshot");
             }
         });
@@ -575,6 +647,7 @@ impl Store {
         let credits = (self.provider != "mock").then(|| self.quota.credits());
         let budget = self.quota.budget();
         let last_scan = d.values().filter_map(|s| s.last_poll).max();
+        let locked = self.quota.locked_reason();
         let h = Health {
             ok: true,
             provider: self.provider,
@@ -584,7 +657,14 @@ impl Store {
             credits_today: credits.map(|c| c.today),
             projected_monthly: credits.map(|c| c.projected_monthly),
             cost_per_call: self.cost_per_call,
-            mode: if self.manual { "manual" } else { "auto" },
+            mode: if locked.is_some() {
+                "locked"
+            } else if self.manual {
+                "manual"
+            } else {
+                "auto"
+            },
+            locked_reason: locked,
             daily_budget: budget.daily,
             monthly_budget: budget.monthly,
             credits_month: credits.map(|c| c.month),
@@ -593,5 +673,30 @@ impl Store {
             sports_tracked: self.sports.len(),
         };
         self.health.store(Arc::new(to_bytes(&h)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn restamp_patches_only_timestamps() {
+        let t = Utc.with_ymd_and_hms(2026, 12, 13, 20, 0, 0).unwrap();
+        let r = ev::report(&EvConfig::default(), t, Vec::new());
+        let json = Bytes::from(ev::to_json(&EvReport { scan_age_secs: Some(0), ..r.clone() }));
+        let later = t + chrono::Duration::seconds(90);
+        let patched = restamp_json(&json, later, Some(90));
+        let mut want = r.clone();
+        want.generated_at = later;
+        want.scan_age_secs = Some(90);
+        let a: serde_json::Value = serde_json::from_slice(&patched).unwrap();
+        let b: serde_json::Value = serde_json::from_slice(&ev::to_json(&want)).unwrap();
+        assert_eq!(a, b);
+        let txt = Bytes::from(ev::to_txt(&r));
+        let p = String::from_utf8(restamp_txt(&txt, later).to_vec()).unwrap();
+        assert!(p.lines().next().unwrap().contains("generated_at=2026-12-13T20:01:30Z"), "{p}");
+        assert_eq!(p.lines().skip(1).collect::<Vec<_>>(), ev::to_txt(&r).lines().skip(1).collect::<Vec<_>>());
     }
 }

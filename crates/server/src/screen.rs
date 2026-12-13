@@ -187,6 +187,7 @@ pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String],
                                         decimal: round_to(dec, 3),
                                         last_update: q.ts,
                                         ev_pct,
+                                        stale,
                                         decimal_raw: dec,
                                     },
                                 )
@@ -196,10 +197,8 @@ pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String],
                             continue;
                         }
                         cells.sort_by(|a, b| ctx.order.sort_key(&a.0).cmp(&ctx.order.sort_key(&b.0)));
-                        // DFS "prices" are indicative: never the best price
-                        let priced: Vec<(String, Cell)> =
-                            cells.iter().filter(|(bk, _)| book_type(bk) != "dfs").cloned().collect();
-                        let best = best_at(&priced, |_| true);
+                        // DFS "prices" and stale quotes are never the best price (best_at)
+                        let best = best_at(&cells, |_| true);
                         let fair_raw = fair.as_ref().map(|f| f[slot]);
                         let pt = point.map(|p| format!(" {}", ev::fmt_point(p, false))).unwrap_or_default();
                         outcomes.push(ScreenOutcome {
@@ -250,8 +249,8 @@ fn build_event(
     ev: &RawEvent,
     book_keys: &[&str],
 ) -> Option<ScreenEvent> {
-    // (book key, last_update, market) in display order
-    let mkts: Vec<(&str, DateTime<Utc>, &RawMarket)> = book_keys
+    // (book key, last_update, market, stale) in display order
+    let mkts: Vec<(&str, DateTime<Utc>, &RawMarket, bool)> = book_keys
         .iter()
         .filter_map(|bk| {
             let (b, m) = ev
@@ -259,7 +258,8 @@ fn build_event(
                 .iter()
                 .filter(|b| b.key == *bk)
                 .find_map(|b| b.markets.iter().find(|m| m.key == market).map(|m| (b, m)))?;
-            Some((*bk, m.last_update.unwrap_or(b.last_update), m))
+            let lu = m.last_update.unwrap_or(b.last_update);
+            Some((*bk, lu, m, ev::quote_stale(ev, lu, m, ctx.ev.stale_secs, ctx.now)))
         })
         .collect();
     if mkts.is_empty() {
@@ -269,7 +269,7 @@ fn build_event(
     let names: Vec<&str> = match kind {
         MarketKind::H2h => {
             let mut v = vec![ev.away_team.as_str(), ev.home_team.as_str()];
-            if mkts.iter().any(|(_, _, m)| m.outcomes.iter().any(|o| o.name == "Draw")) {
+            if mkts.iter().any(|(_, _, m, _)| m.outcomes.iter().any(|o| o.name == "Draw")) {
                 v.push("Draw");
             }
             v
@@ -283,7 +283,7 @@ fn build_event(
         .iter()
         .map(|name| {
             mkts.iter()
-                .filter_map(|(bk, lu, m)| {
+                .filter_map(|(bk, lu, m, stale)| {
                     let o = m.outcomes.iter().find(|o| o.name == *name)?;
                     let dec = odds_math::american_to_decimal(o.price_american);
                     let point = if kind == MarketKind::H2h { None } else { o.point };
@@ -295,6 +295,7 @@ fn build_event(
                             decimal: round_to(dec, 3),
                             last_update: *lu,
                             ev_pct: None,
+                            stale: *stale,
                             decimal_raw: dec,
                         },
                     ))
@@ -314,7 +315,7 @@ fn build_event(
             let mirror = |p: f64| if kind == MarketKind::Spreads { neg(p) } else { p };
             let pts: Vec<f64> = mkts
                 .iter()
-                .filter_map(|(_, _, m)| {
+                .filter_map(|(_, _, m, _)| {
                     let first = m.outcomes.iter().find(|o| o.name == names[0]).and_then(|o| o.point);
                     first.or_else(|| m.outcomes.iter().find(|o| o.name == names[1]).and_then(|o| o.point).map(mirror))
                 })
@@ -362,7 +363,11 @@ fn build_event(
                 MarketKind::H2h => None,
                 _ => {
                     let favour_low = kind == MarketKind::Totals && i == 0; // Over
-                    let fav = cells.iter().filter_map(|(_, c)| c.point).reduce(|a, b| {
+                    let fav = cells
+                        .iter()
+                        .filter(|(bk, c)| !c.stale && book_type(bk) != "dfs")
+                        .filter_map(|(_, c)| c.point)
+                        .reduce(|a, b| {
                         if (favour_low && b < a) || (!favour_low && b > a) {
                             b
                         } else {
@@ -405,10 +410,12 @@ fn build_event(
 }
 
 /// Highest decimal price among cells whose point satisfies `pred`; ties go to
-/// the first book in display order. Returns the ref and its raw decimal.
+/// the first book in display order. Stale cells and DFS books (indicative
+/// prices) are never best, so they never feed `best`, `best_line` or arbs.
+/// Returns the ref and its raw decimal.
 fn best_at(cells: &[(String, Cell)], pred: impl Fn(Option<f64>) -> bool) -> Option<(BestRef, f64)> {
     let mut best: Option<&(String, Cell)> = None;
-    for c in cells.iter().filter(|(_, c)| pred(c.point)) {
+    for c in cells.iter().filter(|(bk, c)| !c.stale && book_type(bk) != "dfs" && pred(c.point)) {
         if best.is_none_or(|b| c.1.decimal_raw > b.1.decimal_raw) {
             best = Some(c);
         }
@@ -669,5 +676,51 @@ mod tests {
         assert_eq!(arbs[0].legs.len(), 2);
         // only 2 books: each has 1 leave-one-out reference < EV_MIN_REF_BOOKS
         assert!(s.events[0].outcomes.iter().all(|o| o.cells.iter().all(|(_, c)| c.ev_pct.is_none())));
+    }
+
+    #[test]
+    fn stale_cells_excluded_from_best_and_arbs() {
+        let mut stale_fd = book("fanduel", vec![("h2h", vec![o("Away", -140, None), o("Home", 125, None)])]);
+        stale_fd.last_update = t0() - Duration::hours(1); // lagged > ODDS_STALE_SECS at fetch
+        let books = vec![book("draftkings", vec![("h2h", vec![o("Away", 115, None), o("Home", -135, None)])]), stale_fd];
+        let s = with_ctx(|ctx| build_screen(ctx, "basketball_nba", "h2h", &[event("e1", 60, books)]));
+        assert!(find_arbs(&s).is_empty(), "stale leg must not form an arb");
+        let home = &s.events[0].outcomes[1];
+        assert!(home.cells.iter().any(|(bk, c)| bk == "fanduel" && c.stale));
+        assert_eq!(home.best.as_ref().map(|b| b.book.as_str()), Some("draftkings"));
+    }
+
+    #[test]
+    fn dfs_cells_never_best_or_arb() {
+        let books = vec![
+            book("draftkings", vec![("h2h", vec![o("Away", 115, None), o("Home", -135, None)])]),
+            book("prizepicks", vec![("h2h", vec![o("Away", -140, None), o("Home", 125, None)])]),
+        ];
+        let s = with_ctx(|ctx| build_screen(ctx, "basketball_nba", "h2h", &[event("e1", 60, books)]));
+        assert!(find_arbs(&s).is_empty());
+        assert_eq!(s.events[0].outcomes[1].best.as_ref().map(|b| b.book.as_str()), Some("draftkings"));
+    }
+
+    #[test]
+    fn started_game_pregame_cells_stale() {
+        let mk = |fetched_min_ago: i64| {
+            let mut books = vec![
+                book("draftkings", vec![("h2h", vec![o("Away", 115, None), o("Home", -135, None)])]),
+                book("fanduel", vec![("h2h", vec![o("Away", -140, None), o("Home", 125, None)])]),
+            ];
+            let fetched = t0() - Duration::minutes(fetched_min_ago);
+            for b in &mut books {
+                b.last_update = fetched;
+                for m in &mut b.markets {
+                    m.fetched_at = Some(fetched);
+                }
+            }
+            event("e1", -10, books) // started 10 min ago
+        };
+        let s = with_ctx(|ctx| build_screen(ctx, "basketball_nba", "h2h", &[mk(20)]));
+        assert!(find_arbs(&s).is_empty(), "pregame quotes on a started game");
+        assert!(s.events[0].outcomes.iter().all(|o| o.best.is_none() && o.cells.iter().all(|(_, c)| c.stale)));
+        let s = with_ctx(|ctx| build_screen(ctx, "basketball_nba", "h2h", &[mk(1)]));
+        assert_eq!(find_arbs(&s).len(), 1, "quotes fetched while live are fine");
     }
 }

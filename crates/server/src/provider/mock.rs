@@ -402,11 +402,26 @@ pub struct MockProvider {
     sports: Mutex<HashMap<String, MockSport>>,
     /// sport -> player-prop markets to generate (may be empty).
     prop_markets: HashMap<String, Vec<String>>,
+    /// ODDS_BOOKMAKERS: when set, only these books are returned.
+    bookmakers: Option<Vec<String>>,
 }
 
 impl MockProvider {
     pub fn new(prop_markets: HashMap<String, Vec<String>>) -> Self {
-        Self { sports: Mutex::new(HashMap::new()), prop_markets }
+        Self { sports: Mutex::new(HashMap::new()), prop_markets, bookmakers: None }
+    }
+
+    /// Restrict output to `ODDS_BOOKMAKERS` (like the real API's `bookmakers=`).
+    /// `books` is the raw comma-separated ODDS_BOOKMAKERS value.
+    pub fn with_bookmakers(mut self, books: Option<String>) -> Self {
+        self.bookmakers = books
+            .map(|s| s.split(',').map(|b| b.trim().to_string()).filter(|b| !b.is_empty()).collect::<Vec<_>>())
+            .filter(|b| !b.is_empty());
+        self
+    }
+
+    fn keep(&self, key: &str) -> bool {
+        self.bookmakers.as_ref().is_none_or(|l| l.iter().any(|b| b == key))
     }
 
     fn with_sport<R>(&self, sport: &str, f: impl FnOnce(&mut MockSport, DateTime<Utc>) -> R) -> R {
@@ -425,6 +440,13 @@ impl OddsProvider for MockProvider {
             s.tick(now);
             s.render()
         });
+        let out = out
+            .into_iter()
+            .map(|mut e| {
+                e.books.retain(|b| self.keep(&b.key));
+                e
+            })
+            .collect();
         async move { Ok(out) }
     }
 
@@ -437,6 +459,14 @@ impl OddsProvider for MockProvider {
             s.tick_props(now, event_ids);
             s.render_props(event_ids)
         });
+        let out = out
+            .into_iter()
+            .map(|(id, mut books)| {
+                books.retain(|b| self.keep(&b.key));
+                (id, books)
+            })
+            .filter(|(_, books)| !books.is_empty())
+            .collect();
         async move { Ok(out) }
     }
 

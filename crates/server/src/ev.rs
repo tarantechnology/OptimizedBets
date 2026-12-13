@@ -266,6 +266,19 @@ pub struct Line {
     pub point: Option<f64>,
 }
 
+/// Whether a quote must not be used as a price or a reference:
+/// - stale: the book's `last_update` lagged its fetch by more than
+///   `stale_secs`, or
+/// - started: the event has started (`commence_time <= now`) but the quote was
+///   fetched pregame (`fetched_at < commence_time`), i.e. it is a dead
+///   pregame line. Quotes fetched while live are fine.
+pub fn quote_stale(ev: &RawEvent, ts: DateTime<Utc>, m: &RawMarket, stale_secs: i64, now: DateTime<Utc>) -> bool {
+    let fetched = m.fetched_at.unwrap_or(now);
+    let lagged = (fetched - ts).num_seconds() > stale_secs;
+    let dead_pregame = ev.commence_time <= now && fetched < ev.commence_time;
+    lagged || dead_pregame
+}
+
 struct BookLines<'a> {
     book: &'a RawBook,
     stale: bool,
@@ -368,7 +381,7 @@ impl<'a> MarketIndex<'a> {
             .into_iter()
             .map(|(b, m)| {
                 let ts = m.last_update.unwrap_or(b.last_update);
-                let stale = (m.fetched_at.unwrap_or(now) - ts).num_seconds() > stale_secs;
+                let stale = quote_stale(ev, ts, m, stale_secs, now);
                 let mut lines: Vec<(Line, Vec<Option<i32>>)> = Vec::new();
                 for o in m.outcomes.iter().filter(|o| o.description.as_deref() == player) {
                     let Some(slot) = names.iter().position(|n| *n == o.name) else { continue };
@@ -419,9 +432,11 @@ impl<'a> MarketIndex<'a> {
         }
     }
 
-    /// Whether a push is possible on this line (whole-number spread/total).
+    /// Lines excluded by EV_EXCLUDE_PUSH_LINES: whole numbers (a push is
+    /// possible) and anything that is not a whole/half number (quarter /
+    /// Asian lines settle as split bets, which the 2-way devig can't price).
     pub fn is_push_line(&self, line: &Line) -> bool {
-        self.shape != Shape::Moneyline && line.key % 100 == 0
+        self.shape != Shape::Moneyline && (line.key % 100 == 0 || line.key % 50 != 0)
     }
 
     /// Distinct lines across all books, sorted.
@@ -971,6 +986,54 @@ mod tests {
         let c = EvConfig { exclude_push_lines: false, ..cfg() };
         let r = scan(&[event("basketball_nba", books)], &c, now());
         assert!(find(&r, "draftkings", "Over").unwrap().ev_pct > 0.0);
+    }
+
+    #[test]
+    fn quarter_lines_excluded() {
+        let books = vec![
+            book("draftkings", "spreads", &[("Away", 130, Some(-2.25)), ("Home", -110, Some(2.25))]),
+            book("fanduel", "spreads", &[("Away", -110, Some(-2.25)), ("Home", -110, Some(2.25))]),
+            book("betmgm", "spreads", &[("Away", -110, Some(-2.25)), ("Home", -110, Some(2.25))]),
+        ];
+        let r = scan(&[event("soccer_epl", books.clone())], &cfg(), now());
+        assert_eq!(r.count, 0, "quarter line must be excluded");
+        let c = EvConfig { exclude_push_lines: false, ..cfg() };
+        let r = scan(&[event("soccer_epl", books)], &c, now());
+        assert!(find(&r, "draftkings", "Away").is_some());
+        // half lines are still evaluated
+        let half = vec![
+            book("draftkings", "spreads", &[("Away", 130, Some(-2.5)), ("Home", -110, Some(2.5))]),
+            book("fanduel", "spreads", &[("Away", -110, Some(-2.5)), ("Home", -110, Some(2.5))]),
+            book("betmgm", "spreads", &[("Away", -110, Some(-2.5)), ("Home", -110, Some(2.5))]),
+        ];
+        assert!(find(&scan(&[event("soccer_epl", half)], &cfg(), now()), "draftkings", "Away").is_some());
+    }
+
+    #[test]
+    fn started_game_with_pregame_quotes_excluded() {
+        let mk = |fetched: DateTime<Utc>| {
+            let mut e = event(
+                "basketball_nba",
+                vec![
+                    book("draftkings", "h2h", &[("Away", 130, None), ("Home", -110, None)]),
+                    book("fanduel", "h2h", &[("Away", -110, None), ("Home", -110, None)]),
+                    book("betmgm", "h2h", &[("Away", -110, None), ("Home", -110, None)]),
+                ],
+            );
+            e.commence_time = now() - Duration::minutes(10);
+            for b in &mut e.books {
+                b.last_update = fetched - Duration::seconds(5);
+                for m in &mut b.markets {
+                    m.fetched_at = Some(fetched);
+                }
+            }
+            e
+        };
+        // fetched 20 min ago (pregame), game started 10 min ago: dead lines
+        assert_eq!(scan(&[mk(now() - Duration::minutes(20))], &cfg(), now()).count, 0);
+        // fetched 1 min ago (while live): fine
+        let r = scan(&[mk(now() - Duration::minutes(1))], &cfg(), now());
+        assert!(find(&r, "draftkings", "Away").is_some_and(|o| o.live));
     }
 
     #[test]

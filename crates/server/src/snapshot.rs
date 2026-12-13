@@ -1,5 +1,6 @@
-//! Persisted snapshot: raw events (game + props) per sport and the credit
-//! ledger, so restarts never need a re-fetch and budgets survive restarts.
+//! Persisted snapshot: raw events (game + props) per sport, so restarts never
+//! need a re-fetch. The credit ledger lives in its own file (LEDGER_PATH); the
+//! `ledger` field here is only read to migrate older snapshots.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -14,7 +15,8 @@ use crate::provider::{LedgerEntry, PropMap};
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Snapshot {
     pub saved_at: Option<DateTime<Utc>>,
-    #[serde(default)]
+    /// Legacy (pre-LEDGER_PATH) ledger; read for migration, never written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ledger: Vec<LedgerEntry>,
     #[serde(default)]
     pub sports: BTreeMap<String, SportSnap>,
@@ -39,15 +41,9 @@ pub fn load(path: &Path) -> Result<Option<Snapshot>> {
     }
 }
 
-/// Atomically write a snapshot (tmp file + rename), creating parent dirs.
+/// Atomically write a snapshot (unique per-process tmp file + rename).
 pub fn save(path: &Path, snap: &Snapshot) -> Result<()> {
-    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec(snap)?).with_context(|| format!("writing {}", tmp.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("renaming to {}", path.display()))?;
-    Ok(())
+    crate::provider::write_atomic(path, &serde_json::to_vec(snap)?).with_context(|| format!("writing {}", path.display()))
 }
 
 #[cfg(test)]

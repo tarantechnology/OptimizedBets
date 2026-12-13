@@ -144,6 +144,9 @@ pub struct Cell {
     /// Leave-one-out EV% for this book at this cell's exact point (null when
     /// the line can't be evaluated: push line, stale, too few references).
     pub ev_pct: Option<f64>,
+    /// Quote is stale (book lagged its fetch by > ODDS_STALE_SECS) or a dead
+    /// pregame line on a started game: shown, but never best / arb / EV.
+    pub stale: bool,
     /// Unrounded decimal price (internal).
     #[serde(skip)]
     pub decimal_raw: f64,
@@ -206,6 +209,9 @@ pub struct Health<'a> {
     pub projected_monthly: Option<i64>,
     pub cost_per_call: i64,
     pub mode: &'static str,
+    /// Why paid calls are refused (mode "locked"), e.g. unreadable ledger.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locked_reason: Option<String>,
     pub daily_budget: Option<i64>,
     pub monthly_budget: Option<i64>,
     pub credits_month: Option<i64>,

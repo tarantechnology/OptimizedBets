@@ -55,6 +55,10 @@ pub struct Config {
     pub daily_credit_budget: Option<i64>,
     pub monthly_credit_budget: Option<i64>,
     pub snapshot_path: PathBuf,
+    /// Credit ledger file (shared by server and ev-scan under a file lock).
+    pub ledger_path: PathBuf,
+    /// Browser origins allowed to call the API cross-origin.
+    pub cors_origins: Vec<String>,
     // DFS slips
     pub slip_rules: Vec<slips::SlipRule>,
     pub slip_cfg: slips::SlipConfig,
@@ -188,7 +192,7 @@ impl Config {
             mock_mode: parse_bool("MOCK_MODE", false)?,
             book_order: var("BOOK_ORDER").map(|s| list(&s)).unwrap_or_default(),
             sharp_books: list(&var_or("SHARP_BOOKS", "pinnacle,circasports,betonlineag,lowvig,betcris")),
-            host: var_or("HOST", "0.0.0.0"),
+            host: var_or("HOST", "127.0.0.1"),
             port: var_or("PORT", "8080").parse().context("PORT must be a valid port number")?,
             web_dist: PathBuf::from(var_or("WEB_DIST", "web/dist")),
             ev_target_books: var("EV_TARGET_BOOKS").map(|s| list(&s)).unwrap_or_default(),
@@ -212,6 +216,8 @@ impl Config {
             daily_credit_budget: var("DAILY_CREDIT_BUDGET").map(|v| v.parse()).transpose().context("DAILY_CREDIT_BUDGET must be an integer")?,
             monthly_credit_budget: var("MONTHLY_CREDIT_BUDGET").map(|v| v.parse()).transpose().context("MONTHLY_CREDIT_BUDGET must be an integer")?,
             snapshot_path: PathBuf::from(var_or("SNAPSHOT_PATH", "data/snapshot.json")),
+            ledger_path: PathBuf::from(var_or("LEDGER_PATH", "data/ledger.json")),
+            cors_origins: list(&var_or("CORS_ORIGINS", "http://localhost:5173,http://localhost:5199")),
             slip_rules: slips::parse_rules(&var_or(
                 "SLIP_RULES",
                 "underdog:2:2=3;prizepicks:3:3=5;pick6:3:3=5;parlayplay:3:3=5;dabble_us_dfs:3:3=5",

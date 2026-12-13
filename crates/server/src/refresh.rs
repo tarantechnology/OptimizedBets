@@ -2,6 +2,7 @@
 //! call goes through the provider's budget guard; a refused call is reported
 //! as `skipped_reason` and nothing further is fetched.
 
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -26,6 +27,29 @@ pub struct Estimate {
     pub events_in_window: usize,
 }
 
+impl RefreshOutcome {
+    pub fn failed(store: &Store, reason: String) -> Self {
+        Self {
+            ok: false,
+            credits_spent: 0,
+            credits_today: store.quota().credits().today,
+            daily_budget: store.quota().budget().daily,
+            skipped_reason: Some(reason),
+        }
+    }
+}
+
+/// Single-flight guard: released on drop (also on panic/cancel).
+struct ScanGuard<'a>(&'a Store);
+
+impl Drop for ScanGuard<'_> {
+    fn drop(&mut self) {
+        self.0.scan_busy.store(false, Ordering::Release);
+    }
+}
+
+pub const SCAN_IN_PROGRESS: &str = "scan already in progress";
+
 fn ledger_total(store: &Store) -> i64 {
     store.quota().entries().iter().map(|e| e.credits).sum()
 }
@@ -39,6 +63,10 @@ pub async fn refresh(
     sports: &[String],
     with_props: bool,
 ) -> RefreshOutcome {
+    if store.scan_busy.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+        return RefreshOutcome::failed(store, SCAN_IN_PROGRESS.into());
+    }
+    let _guard = ScanGuard(store);
     let before = ledger_total(store);
     let mut ok = true;
     let mut skipped: Option<String> = None;
@@ -50,6 +78,11 @@ pub async fn refresh(
             }
             Err(ProviderError::Budget(r)) => {
                 skipped = Some(r);
+                break 'sports;
+            }
+            Err(e @ (ProviderError::RateLimited | ProviderError::Unauthorized)) => {
+                ok = false;
+                skipped = Some(format!("{sport}: {e}; scan stopped"));
                 break 'sports;
             }
             Err(e) => {
@@ -73,6 +106,16 @@ pub async fn refresh(
                 }
                 Err(ProviderError::Budget(r)) => {
                     skipped = Some(r);
+                    if changed {
+                        store.update_props(sport, props);
+                    }
+                    break 'sports;
+                }
+                // Rate limited / bad key: every further call would fail too
+                // (and may still be billed) — stop like a budget refusal.
+                Err(e @ (ProviderError::RateLimited | ProviderError::Unauthorized)) => {
+                    ok = false;
+                    skipped = Some(format!("{sport} props: {e}; scan stopped"));
                     if changed {
                         store.update_props(sport, props);
                     }
@@ -125,4 +168,42 @@ pub async fn estimate(cfg: &Config, provider: &Provider, store: &Store, sports: 
         }
     }
     Estimate { main_credits, props_credits, events_in_window }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::builtin_sport;
+    use crate::provider::mock::MockProvider;
+    use crate::provider::Quota;
+
+    #[tokio::test]
+    async fn single_flight_refresh() {
+        let dir = std::env::temp_dir().join(format!("ob-refresh-{}", std::process::id()));
+        let mut cfg = Config::from_env().unwrap();
+        cfg.mock_mode = true;
+        cfg.sports = vec!["basketball_nba".into()];
+        cfg.snapshot_path = dir.join("snapshot.json");
+        cfg.ledger_path = dir.join("ledger.json");
+        let provider = Provider::Mock(MockProvider::new(Default::default()));
+        let info = cfg.sports.iter().map(|s| (s.clone(), builtin_sport(s))).collect();
+        let store = Arc::new(Store::new(&cfg, "mock", Arc::new(Quota::default()), info));
+
+        // a scan is in flight (flag held): a second caller is refused, no fetch
+        store.scan_busy.store(true, Ordering::Release);
+        let out = refresh(&cfg, &provider, &store, &cfg.sports, false).await;
+        assert!(!out.ok);
+        assert_eq!(out.skipped_reason.as_deref(), Some(SCAN_IN_PROGRESS));
+        assert!(store.last_scan().is_none(), "refused scan fetched nothing");
+
+        // released: scans run, and the flag is released after each
+        store.scan_busy.store(false, Ordering::Release);
+        let out = refresh(&cfg, &provider, &store, &cfg.sports, false).await;
+        assert!(out.ok, "{:?}", out.skipped_reason);
+        assert!(store.last_scan().is_some());
+        assert!(!store.scan_busy.load(Ordering::Acquire));
+        let again = refresh(&cfg, &provider, &store, &cfg.sports, false).await;
+        assert!(again.ok);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

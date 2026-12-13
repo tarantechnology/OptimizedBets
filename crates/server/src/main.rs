@@ -26,23 +26,36 @@ async fn main() -> anyhow::Result<()> {
     if cfg.use_mock() {
         // never mix mock data/ledger into the real snapshot
         cfg.snapshot_path = cfg.snapshot_path.with_extension("mock.json");
+        cfg.ledger_path = cfg.ledger_path.with_extension("mock.json");
     }
     let cfg = Arc::new(cfg);
 
+    // An unreadable snapshot only costs cached odds: start empty.
     let snap = match snapshot::load(&cfg.snapshot_path) {
         Ok(s) => s,
         Err(e) => {
-            warn!(error = %e, "ignoring unreadable snapshot");
+            warn!(error = %e, "ignoring unreadable snapshot (starting empty)");
             None
         }
     };
-    let quota = Arc::new(Quota::new(cfg.budget(), snap.as_ref().map(|s| s.ledger.clone()).unwrap_or_default()));
+    // An unreadable LEDGER is different: Quota::open moves it to .bad and
+    // refuses every paid call (health mode "locked") rather than reset budgets.
+    let quota = Arc::new(Quota::open(&cfg.ledger_path, cfg.budget()));
+    if let Some(legacy) = snap.as_ref().map(|s| &s.ledger).filter(|l| !l.is_empty()) {
+        if quota.locked_reason().is_none() && quota.is_empty() {
+            quota.import(legacy);
+            info!(entries = legacy.len(), path = %cfg.ledger_path.display(), "migrated credit ledger out of the snapshot");
+        }
+    }
+    if let Some(r) = quota.locked_reason() {
+        warn!("PAID CALLS LOCKED: {r}");
+    }
 
     let provider = if cfg.use_mock() {
         if !cfg.mock_mode {
             info!("ODDS_API_KEY not set; using mock provider");
         }
-        Provider::Mock(MockProvider::new(cfg.sport_prop_markets.clone()))
+        Provider::Mock(MockProvider::new(cfg.sport_prop_markets.clone()).with_bookmakers(cfg.bookmakers.clone()))
     } else {
         Provider::TheOddsApi(TheOddsApi::new(&cfg, Arc::clone(&quota))?)
     };

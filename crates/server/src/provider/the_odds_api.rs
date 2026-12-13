@@ -63,7 +63,9 @@ struct ApiEvent {
 struct ApiBook {
     key: String,
     title: String,
-    last_update: DateTime<Utc>,
+    /// Absent on some books in live per-event (props) responses.
+    #[serde(default)]
+    last_update: Option<DateTime<Utc>>,
     #[serde(default)]
     markets: Vec<ApiMarket>,
 }
@@ -112,9 +114,13 @@ fn convert_books(books: Vec<ApiBook>) -> Vec<RawBook> {
     books
         .into_iter()
         .map(|b| RawBook {
+            // Fall back to the newest market timestamp, then to "now" (fetch time).
+            last_update: b
+                .last_update
+                .or_else(|| b.markets.iter().filter_map(|m| m.last_update).max())
+                .unwrap_or_else(Utc::now),
             key: b.key,
             title: b.title,
-            last_update: b.last_update,
             markets: b
                 .markets
                 .into_iter()
@@ -208,13 +214,13 @@ impl TheOddsApi {
         let r = self.quota.reserve(max_cost)?;
         match req.send().await {
             Err(e) => {
-                self.quota.settle(r, None); // unknown: assume the worst
+                r.settle(None); // unknown: assume the worst
                 Err(e.into())
             }
             Ok(resp) => {
                 let last = header_i64(resp.headers(), "x-requests-last");
                 let ok = resp.status().is_success();
-                self.quota.settle(r, last.or(if ok { None } else { Some(0) }));
+                r.settle(last.or(if ok { None } else { Some(0) }));
                 Self::check(resp, &self.quota).await
             }
         }
@@ -430,6 +436,20 @@ mod tests {
         let json = serde_json::to_value(&m.outcomes[0]).unwrap();
         assert_eq!(json["player"], "LeBron James");
         assert_eq!(json["description"], "LeBron James");
+    }
+
+    #[test]
+    fn parses_books_without_last_update() {
+        // Live per-event responses omit book-level last_update for some books.
+        let body = br#"{"id":"e1","sport_key":"basketball_nba","commence_time":"2026-12-14T00:10:00Z",
+          "home_team":"A","away_team":"B","bookmakers":[
+          {"key":"underdog","title":"Underdog","markets":[{"key":"player_points","last_update":"2026-12-13T21:00:00Z",
+            "outcomes":[{"name":"Over","description":"X Y","price":-137,"point":20.5},{"name":"Under","description":"X Y","price":-137,"point":20.5}]}]},
+          {"key":"prizepicks","title":"PrizePicks","markets":[{"key":"player_points",
+            "outcomes":[{"name":"Over","description":"X Y","price":-119,"point":20.5}]}]}]}"#;
+        let books = parse_event_odds_json(body).expect("parses");
+        assert_eq!(books.len(), 2);
+        assert_eq!(books[0].last_update.to_rfc3339(), "2026-12-13T21:00:00+00:00");
     }
 
     /// A call whose max cost exceeds the remaining budget/quota is never sent:

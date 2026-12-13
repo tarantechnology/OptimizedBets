@@ -19,7 +19,7 @@ export async function getJSON<T>(path: string, signal?: AbortSignal): Promise<T>
 
 export async function postJSON<T>(path: string): Promise<T> {
   if (mock) return (await (await mock).mockPost(path)) as T;
-  const r = await fetch(path, { method: 'POST', headers: { accept: 'application/json' } });
+  const r = await fetch(path, { method: 'POST', headers: { accept: 'application/json', 'X-OB-Scan': '1' } });
   if (!r.ok) throw new HttpError(r.status, `${r.status} ${r.statusText || 'request failed'}`);
   return (await r.json()) as T;
 }

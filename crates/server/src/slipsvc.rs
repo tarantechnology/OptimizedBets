@@ -115,7 +115,7 @@ pub fn build_report<'a>(
             insufficient_reference: o.insufficient_reference,
         })
         .collect();
-    let built = slips::build_slips(&legs, rules, slip_cfg);
+    let built = diverse_slips(&legs, rules, slip_cfg);
     let rule_of: HashMap<&str, &SlipRule> = rules.iter().map(|r| (r.book.as_str(), r)).collect();
     let slips = built
         .into_iter()
@@ -172,6 +172,65 @@ pub fn build_report<'a>(
     }
 }
 
+/// Legs per event kept before the per-book candidate cap.
+pub const LEGS_PER_EVENT: usize = 3;
+/// Max returned slips (per book) any single leg may appear in.
+pub const MAX_SLIPS_PER_LEG: usize = 3;
+
+/// `slips::build_slips` with candidate/result diversity:
+/// 1. per book, keep only the top LEGS_PER_EVENT legs (by fair prob) of each
+///    event before the `max_candidates_per_book` cap, so one game with many
+///    props can't fill every candidate slot;
+/// 2. build all qualifying slips, then greedily keep the best ones such that
+///    no leg appears in more than MAX_SLIPS_PER_LEG of a book's slips
+///    (up to `top_n` per book).
+pub fn diverse_slips(legs: &[Leg], rules: &[SlipRule], cfg: &SlipConfig) -> Vec<slips::Slip> {
+    let eligible = |l: &Leg| {
+        l.fair_prob.is_finite()
+            && l.fair_prob > 0.0
+            && l.fair_prob < 1.0
+            && (cfg.allow_thin_reference || !l.insufficient_reference)
+    };
+    let mut pool: Vec<Leg> = Vec::new();
+    let mut books: Vec<&str> = rules.iter().map(|r| r.book.as_str()).collect();
+    books.sort_unstable();
+    books.dedup();
+    for book in books {
+        let mut cands: Vec<&Leg> = legs.iter().filter(|l| l.book == book && eligible(l)).collect();
+        cands.sort_by(|a, b| b.fair_prob.total_cmp(&a.fair_prob).then_with(|| a.id.cmp(&b.id)));
+        let mut per_event: HashMap<&str, usize> = HashMap::new();
+        let mut kept = 0;
+        for l in cands {
+            if kept >= cfg.max_candidates_per_book {
+                break;
+            }
+            let n = per_event.entry(l.event_id.as_str()).or_default();
+            if *n >= LEGS_PER_EVENT {
+                continue;
+            }
+            *n += 1;
+            kept += 1;
+            pool.push(l.clone());
+        }
+    }
+    let all_cfg = SlipConfig { top_n: usize::MAX, ..cfg.clone() };
+    let built = slips::build_slips(&pool, rules, &all_cfg); // sorted by EV desc per book
+    let mut out = Vec::new();
+    let mut per_book: HashMap<String, (usize, HashMap<String, usize>)> = HashMap::new();
+    for s in built {
+        let (count, uses) = per_book.entry(s.book.clone()).or_default();
+        if *count >= cfg.top_n || s.legs.iter().any(|id| uses.get(id).copied().unwrap_or(0) >= MAX_SLIPS_PER_LEG) {
+            continue;
+        }
+        for id in &s.legs {
+            *uses.entry(id.clone()).or_default() += 1;
+        }
+        *count += 1;
+        out.push(s);
+    }
+    out
+}
+
 /// Fixed-width text: one block per slip.
 pub fn to_txt(r: &SlipsReport) -> String {
     let mut out = String::new();
@@ -217,4 +276,46 @@ pub fn to_txt(r: &SlipsReport) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn leg(id: &str, event: &str, p: f64) -> Leg {
+        Leg {
+            id: id.into(),
+            book: "underdog".into(),
+            event_id: event.into(),
+            player: Some(id.into()),
+            market: "player_points".into(),
+            bet: id.into(),
+            fair_prob: p,
+            insufficient_reference: false,
+        }
+    }
+
+    #[test]
+    fn slip_candidates_and_results_are_diverse() {
+        // event A has 10 strong legs, events B..F weaker ones
+        let mut legs: Vec<Leg> = (0..10).map(|i| leg(&format!("a{i}"), "A", 0.70 - i as f64 * 0.001)).collect();
+        for (j, e) in ["B", "C", "D", "E", "F"].iter().enumerate() {
+            for i in 0..3 {
+                legs.push(leg(&format!("{e}{i}"), e, 0.62 - j as f64 * 0.002 - i as f64 * 0.001));
+            }
+        }
+        let rules = vec![SlipRule { book: "underdog".into(), legs: 2, payouts: vec![(2, 3.0)] }];
+        let cfg = SlipConfig { min_slip_ev_pct: f64::NEG_INFINITY, require_different_games: true, ..SlipConfig::default() };
+        let out = diverse_slips(&legs, &rules, &cfg);
+        assert_eq!(out.len(), cfg.top_n);
+        let mut uses: HashMap<&str, usize> = HashMap::new();
+        for s in &out {
+            for id in &s.legs {
+                *uses.entry(id.as_str()).or_default() += 1;
+            }
+        }
+        assert!(uses.values().all(|n| *n <= MAX_SLIPS_PER_LEG), "{uses:?}");
+        // only the top 3 legs of event A were candidates
+        assert!(uses.keys().filter(|k| k.starts_with('a')).all(|k| ["a0", "a1", "a2"].contains(k)), "{uses:?}");
+    }
 }

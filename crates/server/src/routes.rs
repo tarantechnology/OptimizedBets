@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -43,7 +43,37 @@ impl std::ops::Deref for AppCtx {
 
 type AppState = Arc<AppCtx>;
 
+/// Header every `POST /api/refresh` must carry (`X-OB-Scan: 1`). A custom
+/// header forces a CORS preflight, so a random web page cannot trigger a paid
+/// scan with a simple cross-site form/fetch.
+pub const SCAN_HEADER: &str = "x-ob-scan";
+
+/// Explicit CORS allowlist (CORS_ORIGINS); never permissive.
+fn cors(origins: &[String]) -> CorsLayer {
+    let list: Vec<HeaderValue> = origins.iter().filter_map(|o| HeaderValue::from_str(o.trim_end_matches('/')).ok()).collect();
+    CorsLayer::new()
+        .allow_origin(list)
+        .allow_methods([Method::GET, Method::POST])
+        .allow_headers([header::CONTENT_TYPE, header::HeaderName::from_static(SCAN_HEADER)])
+}
+
+/// Is the request's `Origin` (if any) same-origin or in the allowlist?
+fn origin_ok(headers: &HeaderMap, allowed: &[String]) -> bool {
+    let Some(origin) = headers.get(header::ORIGIN) else {
+        return true; // non-browser client (curl, ev-scan)
+    };
+    let Ok(origin) = origin.to_str() else { return false };
+    let origin = origin.trim_end_matches('/');
+    if allowed.iter().any(|a| a.trim_end_matches('/').eq_ignore_ascii_case(origin)) {
+        return true;
+    }
+    let host = headers.get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
+    !host.is_empty()
+        && (origin.eq_ignore_ascii_case(&format!("http://{host}")) || origin.eq_ignore_ascii_case(&format!("https://{host}")))
+}
+
 pub fn router(store: AppState, web_dist: &Path) -> Router {
+    let cors_layer = cors(&store.cfg.cors_origins);
     let api = Router::new()
         .route("/api/health", get(health))
         .route("/api/sports", get(sports))
@@ -64,20 +94,37 @@ pub fn router(store: AppState, web_dist: &Path) -> Router {
 
     let index = web_dist.join("index.html");
     let app = if index.is_file() {
-        api.fallback_service(ServeDir::new(web_dist).fallback(ServeFile::new(index)))
+        let web = Router::new()
+            .fallback_service(ServeDir::new(web_dist).fallback(ServeFile::new(index)))
+            .layer(axum::middleware::from_fn(static_cache_headers));
+        api.fallback_service(web)
     } else {
         tracing::warn!(dir = %web_dist.display(), "WEB_DIST has no index.html; serving placeholder page");
         api.fallback(no_web_build)
     };
 
     app.layer(CompressionLayer::new().br(true).gzip(true))
-        .layer(CorsLayer::permissive())
+        .layer(cors_layer)
         .layer(TraceLayer::new_for_http())
 }
 
 // ---------------------------------------------------------------------------
 // helpers
 // ---------------------------------------------------------------------------
+
+/// Static UI caching: Vite-hashed `/assets/*` are immutable; everything else
+/// (index.html, the SPA fallback) must be revalidated so a rebuild shows up.
+async fn static_cache_headers(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let immutable = req.uri().path().starts_with("/assets/");
+    let mut resp = next.run(req).await;
+    let value = if immutable && resp.status().is_success() {
+        HeaderValue::from_static("public, max-age=31536000, immutable")
+    } else {
+        HeaderValue::from_static("no-cache")
+    };
+    resp.headers_mut().insert(header::CACHE_CONTROL, value);
+    resp
+}
 
 fn json_resp(bytes: Bytes) -> Response {
     (
@@ -187,16 +234,10 @@ fn ev_response(s: &Store, q: &EvQuery, fmt: EvFormat) -> Response {
         return unknown_sport();
     }
     let base = s.ev_config();
-    // Manual mode computes on request so generated_at/scan_age_secs are live.
-    let is_default = !s.is_manual()
-        && sport.is_none() && market.is_none() && book.is_none() && btype.is_none() && min_ev.is_none_or(|m| m == base.min_ev_pct);
+    // Default view: per-scan cache (manual mode patches only the timestamps).
+    let is_default = sport.is_none() && market.is_none() && book.is_none() && btype.is_none() && min_ev.is_none_or(|m| m == base.min_ev_pct);
     let body = if is_default {
-        let r = s.ev_default();
-        match fmt {
-            EvFormat::Json => r.json.clone(),
-            EvFormat::Csv => r.csv.clone(),
-            EvFormat::Txt => r.txt.clone(),
-        }
+        s.ev_default_body(matches!(fmt, EvFormat::Csv), matches!(fmt, EvFormat::Txt))
     } else {
         let cfg = EvConfig {
             min_ev_pct: min_ev.unwrap_or(base.min_ev_pct),
@@ -275,12 +316,24 @@ fn refresh_targets(s: &AppCtx, q: &RefreshQuery) -> Result<(Vec<String>, bool), 
 }
 
 /// `POST /api/refresh?sport=&props=` — one budget-guarded upstream scan.
-async fn refresh(State(s): State<AppState>, Query(q): Query<RefreshQuery>) -> Response {
+/// Requires `X-OB-Scan: 1` and a same-origin/allowlisted `Origin` (if sent).
+async fn refresh(State(s): State<AppState>, headers: HeaderMap, Query(q): Query<RefreshQuery>) -> Response {
+    if !origin_ok(&headers, &s.cfg.cors_origins) {
+        return error(StatusCode::FORBIDDEN, br#"{"error":"origin not allowed"}"#);
+    }
+    if headers.get(SCAN_HEADER).and_then(|v| v.to_str().ok()).map(str::trim) != Some("1") {
+        return error(StatusCode::FORBIDDEN, br#"{"error":"missing X-OB-Scan: 1 header"}"#);
+    }
     let (sports, props) = match refresh_targets(&s, &q) {
         Ok(v) => v,
         Err(r) => return r,
     };
-    let out = refresh::refresh(&s.cfg, &s.provider, &s.store, &sports, props).await;
+    // Run detached so a client disconnect cannot cancel a scan mid-call;
+    // await the handle for the result.
+    let task = Arc::clone(&s);
+    let out = tokio::spawn(async move { refresh::refresh(&task.cfg, &task.provider, &task.store, &sports, props).await })
+        .await
+        .unwrap_or_else(|e| refresh::RefreshOutcome::failed(&s.store, format!("scan task failed: {e}")));
     json_resp(Bytes::from(serde_json::to_vec(&out).unwrap_or_default()))
 }
 
@@ -393,4 +446,26 @@ async fn stream(State(s): State<AppState>, Query(q): Query<StreamQuery>) -> Resp
     // disable proxy buffering (nginx) so updates arrive immediately
     resp.headers_mut().insert("x-accel-buffering", HeaderValue::from_static("no"));
     resp
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn h(pairs: &[(header::HeaderName, &str)]) -> HeaderMap {
+        let mut m = HeaderMap::new();
+        for (k, v) in pairs {
+            m.insert(k.clone(), HeaderValue::from_str(v).unwrap());
+        }
+        m
+    }
+
+    #[test]
+    fn refresh_origin_check() {
+        let allowed = vec!["http://localhost:5173".to_string()];
+        assert!(origin_ok(&h(&[]), &allowed), "no Origin (curl / ev-scan)");
+        assert!(origin_ok(&h(&[(header::ORIGIN, "http://localhost:5173")]), &allowed));
+        assert!(origin_ok(&h(&[(header::ORIGIN, "http://127.0.0.1:8080"), (header::HOST, "127.0.0.1:8080")]), &allowed));
+        assert!(!origin_ok(&h(&[(header::ORIGIN, "https://evil.example"), (header::HOST, "127.0.0.1:8080")]), &allowed));
+    }
 }

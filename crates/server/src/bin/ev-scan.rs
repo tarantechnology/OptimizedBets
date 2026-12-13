@@ -35,7 +35,9 @@ OPTIONS:
   --book KEY               only this target book (within EV_TARGET_BOOKS)
   --format table|json|csv  output format (default: table)
   --source SRC             live | mock | path/to/raw.json | http://host:port
-                           (default: live if ODDS_API_KEY is set, else mock)
+                           (default: the local server http://localhost:PORT if
+                           reachable — free, uses its cached scan — else mock.
+                           'live' spends Odds API credits and must be explicit)
   -h, --help               show this help
 ";
 
@@ -107,8 +109,8 @@ async fn fetch_provider(provider: &Provider, cfg: &Config, sports: &[String]) ->
     for s in sports {
         let mut main = match provider.fetch(s).await {
             Ok(evs) => evs,
-            Err(e @ ProviderError::Budget(_)) => {
-                eprintln!("warning: {s}: {e}");
+            Err(e @ (ProviderError::Budget(_) | ProviderError::RateLimited | ProviderError::Unauthorized)) => {
+                eprintln!("warning: {s}: {e} (stopping)");
                 break;
             }
             Err(e) => {
@@ -116,7 +118,7 @@ async fn fetch_provider(provider: &Provider, cfg: &Config, sports: &[String]) ->
                 continue;
             }
         };
-        stamp(main.iter_mut().flat_map(|e| e.books.iter_mut()), now);
+        stamp(main.iter_mut().flat_map(|e| e.books.iter_mut()), Utc::now());
         let mut props = PropMap::new();
         let mut stop = false;
         if !cfg.prop_markets_for(s).is_empty() {
@@ -126,11 +128,11 @@ async fn fetch_provider(provider: &Provider, cfg: &Config, sports: &[String]) ->
             for e in window {
                 match provider.fetch_props(s, std::slice::from_ref(&e.id)).await {
                     Ok(mut map) => {
-                        stamp(map.values_mut().flat_map(|b| b.iter_mut()), now);
+                        stamp(map.values_mut().flat_map(|b| b.iter_mut()), Utc::now());
                         props.extend(map);
                     }
-                    Err(err @ ProviderError::Budget(_)) => {
-                        eprintln!("warning: {s} props: {err}");
+                    Err(err @ (ProviderError::Budget(_) | ProviderError::RateLimited | ProviderError::Unauthorized)) => {
+                        eprintln!("warning: {s} props: {err} (stopping)");
                         stop = true;
                         break;
                     }
@@ -144,6 +146,14 @@ async fn fetch_provider(provider: &Provider, cfg: &Config, sports: &[String]) ->
         }
     }
     out
+}
+
+/// Is an OptimizedBets server answering at `base`? (short timeout, free)
+async fn server_reachable(base: &str) -> bool {
+    let Ok(client) = reqwest::Client::builder().timeout(std::time::Duration::from_millis(800)).build() else {
+        return false;
+    };
+    matches!(client.get(format!("{base}/api/health")).send().await, Ok(r) if r.status().is_success())
 }
 
 fn stamp<'a>(books: impl Iterator<Item = &'a mut RawBook>, now: DateTime<Utc>) {
@@ -190,19 +200,52 @@ async fn main() -> Result<()> {
         None => cfg.sports.clone(),
     };
 
-    let source = args.source.clone().unwrap_or_else(|| if cfg.use_mock() { "mock".into() } else { "live".into() });
+    // Paid calls only with an explicit `--source live`. Default: the local
+    // server's cached snapshot (free) if reachable, else mock.
+    let source = match args.source.clone() {
+        Some(s) => s,
+        None => {
+            let local = format!("http://localhost:{}", cfg.port);
+            if server_reachable(&local).await {
+                local
+            } else {
+                "mock".into()
+            }
+        }
+    };
+    eprintln!(
+        "source: {source}{}",
+        match source.as_str() {
+            "live" => " (PAID: The Odds API, budget-guarded)",
+            "mock" => " (synthetic data, free)",
+            s if s.starts_with("http") => " (server cache, free)",
+            _ => " (file)",
+        }
+    );
     let (events, now): (Vec<RawEvent>, DateTime<Utc>) = match source.as_str() {
         "mock" => {
-            let p = Provider::Mock(MockProvider::new(cfg.sport_prop_markets.clone()));
+            let p = Provider::Mock(MockProvider::new(cfg.sport_prop_markets.clone()).with_bookmakers(cfg.bookmakers.clone()));
             (merged(&fetch_provider(&p, &cfg, &sports).await), Utc::now())
         }
         "live" => {
             if cfg.odds_api_key.is_empty() {
                 bail!("--source live needs ODDS_API_KEY (set it in .env) — or use --source mock");
             }
-            // Same budget guard + persisted ledger as the server.
-            let mut snap = snapshot::load(&cfg.snapshot_path)?.unwrap_or_default();
-            let quota = Arc::new(Quota::new(cfg.budget(), std::mem::take(&mut snap.ledger)));
+            // Same budget guard + the SAME locked ledger file as the server.
+            let mut snap = snapshot::load(&cfg.snapshot_path)
+                .unwrap_or_else(|e| {
+                    eprintln!("warning: ignoring unreadable snapshot: {e:#}");
+                    None
+                })
+                .unwrap_or_default();
+            let quota = Arc::new(Quota::open(&cfg.ledger_path, cfg.budget()));
+            if let Some(r) = quota.locked_reason() {
+                bail!("paid calls locked: {r}");
+            }
+            if !snap.ledger.is_empty() && quota.is_empty() {
+                quota.import(&snap.ledger);
+            }
+            snap.ledger.clear();
             let api = TheOddsApi::new(&cfg, Arc::clone(&quota))?;
             let fetched = fetch_provider(&Provider::TheOddsApi(api), &cfg, &sports).await;
             let now = Utc::now();
@@ -210,16 +253,16 @@ async fn main() -> Result<()> {
             for f in fetched {
                 snap.sports.insert(f.sport, SportSnap { scanned_at: now, main: f.main, props: f.props });
             }
-            snap.ledger = quota.entries();
             snap.saved_at = Some(now);
             snapshot::save(&cfg.snapshot_path, &snap)?;
             let c = quota.credits();
             eprintln!(
-                "credits: today {} (budget {:?}), month {} (budget {:?}); snapshot -> {}",
+                "credits: today {} (budget {:?}), month {} (budget {:?}); ledger {}; snapshot -> {}",
                 c.today,
                 cfg.daily_credit_budget,
                 c.month,
                 cfg.monthly_credit_budget,
+                cfg.ledger_path.display(),
                 cfg.snapshot_path.display()
             );
             (events, now)
