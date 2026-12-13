@@ -260,3 +260,26 @@ pub fn round2(x: f64) -> f64;
   membership / a built-in key table) and, for dfs, `price_note`: "DFS prices are
   indicative; real payout depends on entry multiplier" — shown in UI/outputs. EV for
   exchanges is computed on the quoted price (commission not modelled; note it).
+
+## Credit-efficiency features (required)
+Upstream billing facts (the-odds-api v4 guide): /sports and /events are free; /odds and
+/events/{id}/odds cost `unique markets RETURNED × regions`; with `bookmakers=` every 10
+books = 1 region; empty responses are free.
+* `ODDS_BOOKMAKERS` (≤ 20 keys = 2 region-units) is the recommended mode; log the
+  computed cost-per-call at startup (`markets × ceil(books/10)`).
+* Per-sport prop markets: `PROP_MARKETS_<SPORT_KEY_UPPERCASE>` e.g.
+  `PROP_MARKETS_BASKETBALL_NBA=player_points,player_rebounds,...`. Falls back to
+  `PROP_MARKETS` if unset; a sport with an empty list gets no prop calls.
+* Use the FREE `/v4/sports/{sport}/events` endpoint to discover events/commence times;
+  only call /events/{id}/odds for events inside the prop windows below.
+* Tiered prop polling by time-to-start (pregame only; no prop calls once live):
+  `PROPS_FAR_INTERVAL_SECS` (default 3600) when > `PROPS_NEAR_HOURS` (default 6h) out
+  (and within PROPS_LOOKAHEAD_HOURS), `PROPS_NEAR_INTERVAL_SECS` (default 600) inside
+  6h, `PROPS_CLOSE_INTERVAL_SECS` (default 180) inside `PROPS_CLOSE_HOURS` (default 2h).
+* Credit meter: count credits spent per hour/day (from x-requests-used deltas) and expose
+  in /api/health as `credits_last_hour`, `credits_today`, `projected_monthly`.
+* DFS pick'em EV: DFS "prices" are indicative. Add `DFS_BREAKEVEN_PROB` (default
+  0.5421 = PrizePicks 6-pick flex / similar). For book_type=dfs, compute
+  `ev_pct = (fair_prob / DFS_BREAKEVEN_PROB - 1) * 100` and set
+  `offered_implied_prob = DFS_BREAKEVEN_PROB`, offered_american = prob_to_american(it);
+  `price_note` states the breakeven used. Kelly for DFS = null.
