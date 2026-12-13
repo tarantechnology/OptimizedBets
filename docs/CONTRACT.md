@@ -321,3 +321,48 @@ books = 1 region; empty responses are free.
   and "Last scan 12m ago". Estimate from `GET /api/refresh/estimate?sport=&props=` →
   `{ "main_credits": int, "props_credits": int, "events_in_window": int }` (free to compute
   using cached /events).
+
+## DFS slip builder (per-platform entries: 2 legs on Underdog, 3 legs elsewhere)
+New pure crate `crates/slips` (no I/O, depends on nothing but std + serde):
+```rust
+pub struct SlipRule { pub book: String, pub legs: usize, pub payouts: Vec<(usize, f64)> } // (hits, multiplier); power = only (legs, m); flex adds lower tiers
+pub struct Leg { pub id: String, pub book: String, pub event_id: String, pub player: Option<String>,
+                 pub market: String, pub bet: String, pub fair_prob: f64, pub insufficient_reference: bool }
+pub struct SlipConfig { pub max_candidates_per_book: usize /*15*/, pub top_n: usize /*10*/,
+                        pub require_different_games: bool /*true*/, pub allow_thin_reference: bool /*false*/,
+                        pub min_slip_ev_pct: f64 /*0*/ }
+pub struct Slip { pub book: String, pub legs: Vec<String> /*leg ids*/, pub hit_prob_all: f64,
+                  pub ev_pct: f64, pub expected_return_multiple: f64, pub breakeven_leg_prob: f64 }
+pub fn parse_rules(s: &str) -> Result<Vec<SlipRule>, String>;   // "underdog:2:2=3;prizepicks:3:3=5;pick6:3:3=3,2=1"
+pub fn leg_breakeven(rule: &SlipRule) -> f64;                    // p such that EV(entry of identical p legs) = 0
+pub fn entry_ev(probs: &[f64], rule: &SlipRule) -> f64;          // Poisson-binomial over hit counts × payouts − 1 (as fraction)
+pub fn build_slips(legs: &[Leg], rules: &[SlipRule], cfg: &SlipConfig) -> Vec<Slip>;
+```
+build_slips: per rule's book, candidates = that book's legs (skip thin refs unless allowed),
+top `max_candidates_per_book` by fair_prob; enumerate all `legs`-size combinations with
+distinct players AND distinct legs (never Over+Under of same player/market), and distinct
+event_id when require_different_games (independence assumption — correlated same-game legs
+would make the EV wrong); compute entry_ev; keep ev_pct >= min; return top_n per book by
+ev_pct desc (ties → leg ids lexicographic, deterministic). Legs assumed independent.
+
+Server wiring:
+* env `SLIP_RULES` default
+  `underdog:2:2=3;prizepicks:3:3=5;pick6:3:3=5;parlayplay:3:3=5;dabble_us_dfs:3:3=5`
+  (payout multipliers vary by state/promo — user must verify in their app; documented in
+  .env.example), `SLIP_TOP_N=10`, `SLIP_MAX_CANDIDATES=15`, `SLIP_REQUIRE_DIFFERENT_GAMES=true`,
+  `SLIP_ALLOW_THIN_REFERENCE=false`.
+* DFS per-leg EV now uses that book's `leg_breakeven(rule)` instead of the global
+  DFS_BREAKEVEN_PROB when a rule exists for the book (fallback to DFS_BREAKEVEN_PROB).
+* Legs = every DFS-book prop at the exact line with a valid leave-one-out fair_prob
+  (NOT only +EV legs — a slip of strong legs is what matters).
+* `GET /api/slips?book=` → `{ generated_at, scan_age_secs, rules:[{book,legs,payouts,
+  breakeven_leg_prob}], slips:[{ book, book_title, entry_type:"2-pick power", ev_pct,
+  hit_prob_all, expected_return_multiple, breakeven_leg_prob, legs:[{ bet, player, market,
+  point, outcome, event, commence_time, fair_prob, fair_american, reference_count,
+  sharp_reference }] }] }`; also `/api/slips.txt`; pre-rendered per scan; SSE `?slips=1`.
+* `ev-scan --slips` prints the slips table.
+* UI: nav item "DFS Slips" (second, after +EV Bets): one section per platform with the
+  rule shown ("Underdog · 2-pick · pays 3x · leg breakeven 57.74%"), cards ranked by EV,
+  each leg as a readable line ("LeBron James Over 25.5 Points — fair 61.2% (-158), 5 refs,
+  Sharp ref"), entry hit probability and EV%, a "verify payout in app" note. Semantic
+  markup, all text visible, data-* attrs like the EV table.

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/odds-math", "crates/server"]
+members = ["crates/odds-math", "crates/slips", "crates/server"]
 
 [profile.release]
 opt-level = 3
