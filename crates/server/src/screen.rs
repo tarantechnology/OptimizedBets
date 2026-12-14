@@ -141,9 +141,13 @@ pub fn build_screen(ctx: &ScreenCtx, sport: &str, market: &str, events: &[RawEve
 /// Market key of the player-props screen tab.
 pub const PROPS: &str = "props";
 
-/// The "Player Props" screen: one outcome row per (market, player, point, side),
-/// named e.g. `LeBron James Over 25.5 · Points`, with one cell per book quoting
-/// that exact line.
+/// The "Player Props" screen: one outcome row per (market, player, side),
+/// named e.g. `LeBron James Over 25.5 · Points` after the consensus line, with
+/// one cell per book showing that book's own line (closest to consensus when a
+/// book lists several), so every app's listing for the prop sits in one row.
+/// Fair odds, EV and best price are at the consensus line; each cell's EV is at
+/// its own exact line (leave-one-out), and `best_line` is the most favourable
+/// non-DFS line when it differs from consensus.
 pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String], events: &[RawEvent]) -> OddsScreen {
     let mut book_keys: Vec<&str> = Vec::new();
     for ev in events {
@@ -163,64 +167,101 @@ pub fn build_props_screen(ctx: &ScreenCtx, sport: &str, prop_markets: &[String],
             for player in ev::players(ev, market) {
                 let Some(pl) = player else { continue };
                 let Some(idx) = MarketIndex::new(ev, market, player, ctx.ev.stale_secs, ctx.now) else { continue };
-                for line in idx.lines() {
-                    let fair = idx.fair(&line, None, 1, ctx.ev).map(|f| f.probs);
-                    let push = ctx.ev.exclude_push_lines && idx.is_push_line(&line);
-                    for (slot, side) in idx.names.iter().enumerate() {
-                        let point = idx.point_for(&line, slot);
-                        let mut cells: Vec<(String, Cell)> = idx
-                            .all_quotes(&line, slot)
-                            .into_iter()
-                            .map(|(q, stale)| {
-                                let stale = stale || ctx.ev.is_excluded_live(ev, ctx.now);
-                                let (link, link_kind) =
-                                    ev::resolve_link(q.book, market, side, player, point, &ctx.ev.user_state);
-                                let dec = odds_math::american_to_decimal(q.american);
-                                let ev_pct = if push || stale {
-                                    None
-                                } else {
-                                    idx.fair(&line, Some(&q.book.key), ctx.ev.min_ref_books, ctx.ev)
-                                        .map(|f| ev::target_ev_pct(ctx.ev, &q.book.key, q.american, f.probs[slot]))
-                                };
-                                (
-                                    q.book.key.clone(),
-                                    Cell {
-                                        point,
-                                        american: q.american,
-                                        decimal: round_to(dec, 3),
-                                        last_update: q.ts,
-                                        ev_pct,
-                                        stale,
-                                        link,
-                                        link_kind,
-                                        decimal_raw: dec,
-                                    },
-                                )
-                            })
-                            .collect();
-                        if cells.is_empty() {
-                            continue;
+                let lines = idx.lines();
+                let fairs: Vec<Option<Vec<f64>>> =
+                    lines.iter().map(|line| idx.fair(line, None, 1, ctx.ev).map(|f| f.probs)).collect();
+                for (slot, side) in idx.names.iter().enumerate() {
+                    // (line index, book, cell) for every quote of this side at every line
+                    let mut all: Vec<(usize, String, Cell)> = Vec::new();
+                    for (li, line) in lines.iter().enumerate() {
+                        let push = ctx.ev.exclude_push_lines && idx.is_push_line(line);
+                        let point = idx.point_for(line, slot);
+                        for (q, stale) in idx.all_quotes(line, slot) {
+                            let stale = stale || ctx.ev.is_excluded_live(ev, ctx.now);
+                            let (link, link_kind) =
+                                ev::resolve_link(q.book, market, side, player, point, &ctx.ev.user_state);
+                            let dec = odds_math::american_to_decimal(q.american);
+                            let ev_pct = if push || stale {
+                                None
+                            } else {
+                                idx.fair(line, Some(&q.book.key), ctx.ev.min_ref_books, ctx.ev)
+                                    .map(|f| ev::target_ev_pct(ctx.ev, &q.book.key, q.american, f.probs[slot]))
+                            };
+                            all.push((
+                                li,
+                                q.book.key.clone(),
+                                Cell {
+                                    point,
+                                    american: q.american,
+                                    decimal: round_to(dec, 3),
+                                    last_update: q.ts,
+                                    ev_pct,
+                                    stale,
+                                    link,
+                                    link_kind,
+                                    decimal_raw: dec,
+                                },
+                            ));
                         }
-                        cells.sort_by(|a, b| ctx.order.sort_key(&a.0).cmp(&ctx.order.sort_key(&b.0)));
-                        // DFS "prices" and stale quotes are never the best price (best_at)
-                        let best = best_at(&cells, |_| true);
-                        let fair_raw = fair.as_ref().map(|f| f[slot]);
-                        let pt = point.map(|p| format!(" {}", ev::fmt_point(p, false))).unwrap_or_default();
-                        outcomes.push(ScreenOutcome {
-                            name: format!("{pl} {side}{pt} · {label}"),
-                            consensus_point: point,
-                            ev_pct: match (&best, fair_raw) {
-                                (Some((_, d)), Some(fp)) => Some(odds_math::round2(odds_math::ev_pct(*d, fp))),
-                                _ => None,
-                            },
-                            best: best.map(|(b, _)| b),
-                            best_line: None,
-                            fair_american: fair_raw.map(odds_math::prob_to_american),
-                            fair_prob: fair_raw.map(|p| round_to(p, 4)),
-                            fair_raw,
-                            cells,
-                        });
                     }
+                    if all.is_empty() {
+                        continue;
+                    }
+                    let pts: Vec<f64> = all.iter().filter_map(|(_, _, c)| c.point).collect();
+                    let cp = consensus_point(&pts);
+                    // one cell per book: its line closest to consensus
+                    let dist = |c: &Cell| match (c.point, cp) {
+                        (Some(p), Some(q)) => (p - q).abs(),
+                        _ => 0.0,
+                    };
+                    let mut cells: Vec<(String, Cell)> = Vec::new();
+                    for (_, bk, cell) in &all {
+                        match cells.iter_mut().find(|(b, _)| b == bk) {
+                            Some(slotc) if dist(cell) < dist(&slotc.1) => slotc.1 = cell.clone(),
+                            Some(_) => {}
+                            None => cells.push((bk.clone(), cell.clone())),
+                        }
+                    }
+                    cells.sort_by(|a, b| ctx.order.sort_key(&a.0).cmp(&ctx.order.sort_key(&b.0)));
+                    let fair_raw = all
+                        .iter()
+                        .find(|(_, _, c)| same_point(c.point, cp))
+                        .and_then(|(li, _, _)| fairs[*li].as_ref())
+                        .map(|f| f[slot]);
+                    // DFS "prices" and stale quotes are never the best price (best_at)
+                    let best = best_at(&cells, |p| same_point(p, cp));
+                    let favour_low = match *side {
+                        "Over" => Some(true),
+                        "Under" => Some(false),
+                        _ => None,
+                    };
+                    let best_line = favour_low.and_then(|low| {
+                        let fav = cells
+                            .iter()
+                            .filter(|(bk, c)| !c.stale && book_type(bk) != "dfs")
+                            .filter_map(|(_, c)| c.point)
+                            .reduce(|a, b| if (low && b < a) || (!low && b > a) { b } else { a })?;
+                        if same_point(Some(fav), cp) {
+                            None
+                        } else {
+                            best_at(&cells, |p| same_point(p, Some(fav)))
+                        }
+                    });
+                    let pt = cp.map(|p| format!(" {}", ev::fmt_point(p, false))).unwrap_or_default();
+                    outcomes.push(ScreenOutcome {
+                        name: format!("{pl} {side}{pt} · {label}"),
+                        consensus_point: cp,
+                        ev_pct: match (&best, fair_raw) {
+                            (Some((_, d)), Some(fp)) => Some(odds_math::round2(odds_math::ev_pct(*d, fp))),
+                            _ => None,
+                        },
+                        best: best.map(|(b, _)| b),
+                        best_line: best_line.map(|(b, _)| b),
+                        fair_american: fair_raw.map(odds_math::prob_to_american),
+                        fair_prob: fair_raw.map(|p| round_to(p, 4)),
+                        fair_raw,
+                        cells,
+                    });
                 }
             }
         }
@@ -560,6 +601,40 @@ mod tests {
         let order = BookOrder::new(&[]);
         let ctx = ScreenCtx { ev: &ev, order: &order, now: t0() };
         f(&ctx)
+    }
+
+    #[test]
+    fn props_one_row_per_player_side_with_each_books_own_line() {
+        let prop = |name: &str, price: i32, pt: f64| {
+            let mut x = o(name, price, Some(pt));
+            x.description = Some("Zach LaVine".into());
+            x
+        };
+        let pair = |op: i32, up: i32, pt: f64| vec![prop("Over", op, pt), prop("Under", up, pt)];
+        let ev = event(
+            "e1",
+            60,
+            vec![
+                book("pinnacle", vec![("player_points", pair(-130, -102, 14.5))]),
+                book("fanduel", vec![("player_points", pair(-128, 100, 14.5))]),
+                book("betmgm", vec![("player_points", pair(-105, -125, 15.5))]),
+                book("prizepicks", vec![("player_points", pair(-137, -137, 13.5))]),
+            ],
+        );
+        let s = with_ctx(|ctx| build_props_screen(ctx, "basketball_nba", &["player_points".to_string()], &[ev]));
+        let outs = &s.events[0].outcomes;
+        assert_eq!(outs.len(), 2, "one Over row and one Under row, not one per line");
+        let over = &outs[0];
+        assert_eq!(over.name, "Zach LaVine Over 14.5 · Points");
+        assert_eq!(over.consensus_point, Some(14.5));
+        assert_eq!(over.cells.len(), 4, "every book's listing is in the row");
+        let pt = |bk: &str| over.cells.iter().find(|(b, _)| b == bk).unwrap().1.point;
+        assert_eq!(pt("betmgm"), Some(15.5));
+        assert_eq!(pt("prizepicks"), Some(13.5));
+        assert!(over.fair_prob.is_some());
+        // best price is at the consensus line and never a DFS cell
+        assert_ne!(over.best.as_ref().unwrap().book, "prizepicks");
+        assert_eq!(over.best.as_ref().unwrap().point, Some(14.5));
     }
 
     #[test]

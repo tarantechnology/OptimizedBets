@@ -329,10 +329,16 @@ function BookCell(p: { o: Row; book: string; market: Market }) {
     if (!c) return `${bookTitle(p.book)}: not offered`;
     const t = new Date(c.last_update).toLocaleTimeString();
     const line = c.point !== null ? `${fmtPoint(c.point, p.market, p.o.name)} ` : '';
+    if (bookType(p.book) === 'dfs') {
+      const evd = c.ev_pct != null ? ` · ${c.ev_pct > 0 ? '+' : ''}${c.ev_pct.toFixed(2)}% vs breakeven` : '';
+      return `${bookTitle(p.book)} · ${line}pick'em (payout set by entry type)${evd} · updated ${t}`;
+    }
     const dec = americanToDecimal(c.american).toFixed(3);
     const evs = c.ev_pct != null ? ` · EV ${c.ev_pct > 0 ? '+' : ''}${c.ev_pct.toFixed(2)}%` : '';
     return `${bookTitle(p.book)} · ${line}${fmtOdds(c.american, 'american')} (${dec})${evs} · updated ${t}`;
   };
+  // DFS apps quote a line, not a price (the feed's -137 is a placeholder).
+  const dfs = () => bookType(p.book) === 'dfs';
   const ev = () => cell()?.ev_pct ?? null;
   const posEv = () => (ev() ?? 0) > 0;
   return (
@@ -351,7 +357,9 @@ function BookCell(p: { o: Row; book: string; market: Market }) {
             <Show when={c().point !== null}>
               <span class="ln">{fmtPoint(c().point, p.market, p.o.name)}</span>
             </Show>
-            <span class="px">{fmtOdds(c().american, oddsFormat(), c().decimal)}</span>
+            <Show when={!dfs()} fallback={<span class="px px-dfs">pick</span>}>
+              <span class="px">{fmtOdds(c().american, oddsFormat(), c().decimal)}</span>
+            </Show>
             <Show when={posEv()}>
               <span class="cev">+{ev()!.toFixed(ev()! < 1 ? 2 : 1)}% EV</span>
             </Show>

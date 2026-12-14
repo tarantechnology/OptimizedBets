@@ -1699,3 +1699,6 @@ td.ln,
 
 /* Near-miss (negative EV) rows: shown only when "Show near misses" is on. */
 .ev-table tr.ev-neg > .ev-cell { color: var(--red); }
+
+/* DFS cells on the odds screen: the line is the listing; there is no real price. */
+.cell .px-dfs { color: var(--muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; }
