@@ -1696,3 +1696,6 @@ td.ln,
   background: var(--green-strong);
   color: #06140d;
 }
+
+/* Near-miss (negative EV) rows: shown only when "Show near misses" is on. */
+.ev-table tr.ev-neg > .ev-cell { color: var(--red); }

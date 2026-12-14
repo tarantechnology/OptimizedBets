@@ -23,6 +23,9 @@ const BOOK_TYPE_LABEL: Record<BookType, string> = { sportsbook: 'Sportsbook', ex
 const isProp = (r: EvOpportunity) => r.player !== null || r.market.startsWith('player_');
 
 const [hideThin, setHideThin] = persisted<boolean>('ob.ev.hideThin', false, (v): v is boolean => typeof v === 'boolean');
+/** Show negative-EV "near misses" (closest to +EV) for context. Never presented as bets to take. */
+const NEAR_MISS_FLOOR = -15;
+const [nearMiss, setNearMiss] = persisted<boolean>('ob.ev.nearMiss', false, (v): v is boolean => typeof v === 'boolean');
 const [evBook, setEvBook] = persisted<string>('ob.ev.book', 'all', (v): v is string => typeof v === 'string');
 
 const domId = (id: string) => `ev-${id.replace(/[^a-zA-Z0-9_-]+/g, '-')}`;
@@ -47,12 +50,15 @@ export default function EvPage() {
 
   createEffect(
     on(
-      () => true,
-      () => {
+      nearMiss,
+      (nm) => {
+        setSt('rows', null);
+        // Near-miss mode polls a server-filtered view (the SSE stream carries only the default min-EV list).
         const stop = createLiveFeed<EvEnvelope>({
-          stream: '/api/stream?ev=1',
-          event: 'ev',
-          poll: '/api/ev',
+          stream: nm ? undefined : '/api/stream?ev=1',
+          event: nm ? undefined : 'ev',
+          poll: nm ? `/api/ev?min_ev=${NEAR_MISS_FLOOR}` : '/api/ev',
+          pollMs: nm ? 15000 : undefined,
           onData: (d) => {
             if (!d || !Array.isArray(d.opportunities)) return;
             setUpdatedAt(Date.parse(d.generated_at) || Date.now());
@@ -79,7 +85,7 @@ export default function EvPage() {
     const sp = sport();
     const mk = market();
     const bk = evBook();
-    const min = minEv();
+    const min = nearMiss() ? NEAR_MISS_FLOOR : minEv();
     const thin = hideThin();
     const lf = liveF();
     const bt = btype();
@@ -220,10 +226,19 @@ export default function EvPage() {
           <input id="ev-hide-thin" type="checkbox" aria-label="Hide thin-reference bets" checked={hideThin()} onChange={(e) => setHideThin(e.currentTarget.checked)} />
           Hide thin refs
         </label>
+        <label class="ctl ctl-check">
+          <input id="ev-near-miss" type="checkbox" aria-label="Show near misses (negative EV)" checked={nearMiss()} onChange={(e) => setNearMiss(e.currentTarget.checked)} />
+          Show near misses
+        </label>
         <span class="count" id="ev-count" aria-live="polite">
           <b>{rows().length}</b> of {st.rows?.length ?? 0} bets
         </span>
       </div>
+      <Show when={nearMiss()}>
+        <div class="banner-warn" role="status" id="ev-near-miss-note">
+          Showing near misses down to {NEAR_MISS_FLOOR}% EV. Red EV % means negative EV — those bets lose money on average. Context only, not bets to place.
+        </div>
+      </Show>
       <Show
         when={st.rows}
         fallback={
@@ -232,7 +247,19 @@ export default function EvPage() {
           </Show>
         }
       >
-        <Show when={rows().length > 0} fallback={<EmptyState title="No +EV bets match these filters"><p class="muted">Lower the minimum EV or widen the filters.</p></EmptyState>}>
+        <Show when={rows().length > 0} fallback={
+            <EmptyState title={nearMiss() ? 'No bets match these filters' : 'No +EV bets right now'}>
+              <p class="muted">
+                {nearMiss()
+                  ? 'Widen the filters, or wait for the next scan.'
+                  : 'Nothing priced above fair value in the last scan. Edges usually appear near tip-off or after injury news.'}
+              </p>
+              <Show when={!nearMiss()}>
+                <p><button type="button" class="btn" id="ev-show-near-miss" onClick={() => setNearMiss(true)}>Show closest bets (not +EV)</button></p>
+              </Show>
+            </EmptyState>
+          }
+        >
           <div class="table-scroll">
             <table class="dtable ev-table" id="ev-table" aria-labelledby="ev-title" aria-describedby="ev-methodology">
               <caption class="sr-only">
@@ -282,11 +309,12 @@ function EvTr(p: { r: EvOpportunity }) {
   );
   const start = createMemo(() => fmtStart(p.r.commence_time));
   const age = () => Math.max(0, Math.round((now() - Date.parse(p.r.odds_timestamp)) / 1000));
-  const tint = () => Math.min(0.12, 0.025 + p.r.ev_pct * 0.005);
+  const tint = () => (p.r.ev_pct < 0 ? 0 : Math.min(0.12, 0.025 + p.r.ev_pct * 0.005));
   return (
     <tr
       id={domId(p.r.id)}
       data-ev-pct={p.r.ev_pct}
+      classList={{ 'ev-neg': p.r.ev_pct < 0 }}
       data-book={p.r.book}
       data-bet={p.r.bet}
       data-event-id={p.r.event_id}
