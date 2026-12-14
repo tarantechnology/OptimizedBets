@@ -107,13 +107,44 @@ pub struct Ledger {
 /// and are charged at their max cost (conservative).
 const PENDING_TTL_MINS: i64 = 15;
 
-fn month_start(now: DateTime<Utc>) -> DateTime<Utc> {
+/// Time zone that defines "today" / "this month" for credit budgets
+/// (set from SCAN_TZ at startup; UTC if never set, e.g. in unit tests).
+static BUDGET_TZ: std::sync::OnceLock<chrono_tz::Tz> = std::sync::OnceLock::new();
+
+/// Make daily/monthly budgets roll over at local midnight in `tz`. First call wins.
+pub fn set_budget_tz(tz: chrono_tz::Tz) {
+    let _ = BUDGET_TZ.set(tz);
+}
+
+fn budget_tz() -> chrono_tz::Tz {
+    BUDGET_TZ.get().copied().unwrap_or(chrono_tz::UTC)
+}
+
+/// Local midnight (DST-safe) of `date` in `tz`, as UTC.
+fn local_midnight(date: chrono::NaiveDate, tz: chrono_tz::Tz, fallback: DateTime<Utc>) -> DateTime<Utc> {
+    use chrono::TimeZone;
+    date.and_hms_opt(0, 0, 0)
+        .and_then(|naive| tz.from_local_datetime(&naive).earliest())
+        .map(|t| t.with_timezone(&Utc))
+        .unwrap_or(fallback)
+}
+
+fn day_start_in(now: DateTime<Utc>, tz: chrono_tz::Tz) -> DateTime<Utc> {
+    local_midnight(now.with_timezone(&tz).date_naive(), tz, now)
+}
+
+fn month_start_in(now: DateTime<Utc>, tz: chrono_tz::Tz) -> DateTime<Utc> {
     use chrono::Datelike;
-    now.date_naive().with_day(1).and_then(|d| d.and_hms_opt(0, 0, 0)).map(|d| d.and_utc()).unwrap_or(now)
+    let local = now.with_timezone(&tz).date_naive();
+    local.with_day(1).map_or(now, |d| local_midnight(d, tz, now))
 }
 
 fn day_start(now: DateTime<Utc>) -> DateTime<Utc> {
-    now.date_naive().and_hms_opt(0, 0, 0).map(|d| d.and_utc()).unwrap_or(now)
+    day_start_in(now, budget_tz())
+}
+
+fn month_start(now: DateTime<Utc>) -> DateTime<Utc> {
+    month_start_in(now, budget_tz())
 }
 
 impl Ledger {
@@ -495,6 +526,19 @@ impl OddsProvider for Provider {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn budget_day_rolls_over_at_local_midnight() {
+        let ny: chrono_tz::Tz = "America/New_York".parse().unwrap();
+        // 19:06 ET on Dec 13 = 00:06 UTC Dec 14: still Dec 13 locally.
+        let now: DateTime<Utc> = "2026-12-14T00:06:00Z".parse().unwrap();
+        assert_eq!(day_start_in(now, ny), "2026-12-13T05:00:00Z".parse::<DateTime<Utc>>().unwrap());
+        assert_eq!(month_start_in(now, ny), "2026-12-01T05:00:00Z".parse::<DateTime<Utc>>().unwrap());
+        // summer (EDT, UTC-4)
+        let jul: DateTime<Utc> = "2026-07-04T03:00:00Z".parse().unwrap();
+        assert_eq!(day_start_in(jul, ny), "2026-07-03T04:00:00Z".parse::<DateTime<Utc>>().unwrap());
+        assert_eq!(day_start_in(now, chrono_tz::UTC), "2026-12-14T00:00:00Z".parse::<DateTime<Utc>>().unwrap());
+    }
+
     use super::*;
     use chrono::TimeZone;
 

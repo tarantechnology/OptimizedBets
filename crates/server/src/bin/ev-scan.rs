@@ -193,6 +193,8 @@ async fn main() -> Result<()> {
 
     let args = parse_args()?;
     let mut cfg = Config::from_env()?;
+    // Budgets roll over at local midnight in SCAN_TZ, not UTC.
+    optimizedbets::provider::set_budget_tz(cfg.scan_tz);
     cfg.apply_mock_prop_defaults();
     let sport_filter = args.sport.clone().filter(|s| s != "all");
     let sports: Vec<String> = match &sport_filter {

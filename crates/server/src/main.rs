@@ -22,6 +22,8 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let mut cfg = Config::from_env()?;
+    // Budgets roll over at local midnight in SCAN_TZ, not UTC.
+    optimizedbets::provider::set_budget_tz(cfg.scan_tz);
     cfg.apply_mock_prop_defaults();
     if cfg.use_mock() {
         // never mix mock data/ledger into the real snapshot
