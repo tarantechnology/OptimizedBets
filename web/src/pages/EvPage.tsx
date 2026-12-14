@@ -26,7 +26,8 @@ const [hideThin, setHideThin] = persisted<boolean>('ob.ev.hideThin', false, (v):
 /** Show negative-EV "near misses" (closest to +EV) for context. Never presented as bets to take. */
 const NEAR_MISS_FLOOR = -15;
 const [nearMiss, setNearMiss] = persisted<boolean>('ob.ev.nearMiss', false, (v): v is boolean => typeof v === 'boolean');
-const [evBook, setEvBook] = persisted<string>('ob.ev.book', 'all', (v): v is string => typeof v === 'string');
+// Not persisted: a remembered single-book filter silently hid most rows.
+const [evBook, setEvBook] = createSignal<string>('all');
 
 const domId = (id: string) => `ev-${id.replace(/[^a-zA-Z0-9_-]+/g, '-')}`;
 
